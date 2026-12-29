@@ -13,6 +13,8 @@ const envSchema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
     JWT_SIGNING_KEY: secret,
+    // Keyed digest for phone lookup and OTP codes. Changing it orphans existing accounts.
+    PII_DIGEST_KEY: secret,
     PII_KEY_REFERENCE: z
       .string()
       .min(1)

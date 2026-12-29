@@ -1,4 +1,5 @@
 import express from 'express';
+import type { Redis } from 'ioredis';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ const build = (redisUp = true, dbUp = true) =>
       $queryRaw: () => (dbUp ? Promise.resolve([1]) : Promise.reject(new Error('down'))),
     } as unknown as Db,
     adapters: createAdapters(env),
+    redis: {} as Redis,
     pingRedis: async () => redisUp,
   });
 
