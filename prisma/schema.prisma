@@ -1,0 +1,654 @@
+// Baseline from SRS section 4. Change only through a new reviewed migration.
+generator client {
+  provider = "prisma-client"
+  output = "../apps/api/src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  family
+  nanny
+  admin
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum VerificationStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  VERIFIED
+  REVIEW_REQUIRED
+  RETRY_REQUIRED
+  UNAVAILABLE
+  REJECTED
+  EXPIRED
+  REVOKED
+}
+
+enum IdentityCheckType {
+  FAYDA
+  LIVENESS
+  FACE_MATCH
+  ADULT
+  DUPLICATE
+}
+
+enum ProviderEnvironment {
+  MOCK
+  SANDBOX
+  PRODUCTION
+}
+
+enum CredentialStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  EXPIRED
+  REVOKED
+}
+
+enum JobStatus {
+  DRAFT
+  OPEN
+  BOOKED
+  COMPLETED
+  CLOSED
+  CANCELED
+}
+
+enum ApplicationStatus {
+  PENDING
+  SHORTLISTED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETION_PENDING
+  COMPLETED
+  CANCELED
+  DISPUTED
+}
+
+enum PaymentStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  PROVIDER_VERIFIED
+  EVIDENCE_ACCEPTED
+  REJECTED
+  UNVERIFIABLE
+  REVOKED
+}
+
+enum VerificationSource {
+  PROVIDER
+  MANUAL
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  role UserRole
+  name String
+  normalizedEmail String? @unique @map("normalized_email")
+  phoneDigest String? @unique @map("phone_digest")
+  encryptedPhone String? @map("encrypted_phone")
+  passwordHash String @map("password_hash")
+  phoneVerifiedAt DateTime? @map("phone_verified_at") @db.Timestamptz(3)
+  status UserStatus @default(ACTIVE)
+  locale String @default("en")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  adminAssignment_userId AdminAssignment[] @relation("AdminAssignment_userId")
+  session_userId Session[] @relation("Session_userId")
+  familyProfile_userId FamilyProfile? @relation("FamilyProfile_userId")
+  nannyProfile_userId NannyProfile? @relation("NannyProfile_userId")
+  verificationSession_userId VerificationSession[] @relation("VerificationSession_userId")
+  identityClaim_userId IdentityClaim? @relation("IdentityClaim_userId")
+  consent_userId Consent[] @relation("Consent_userId")
+  caregiverCredential_reviewerId CaregiverCredential[] @relation("CaregiverCredential_reviewerId")
+  offer_proposerId Offer[] @relation("Offer_proposerId")
+  bookingEvent_actorId BookingEvent[] @relation("BookingEvent_actorId")
+  paymentRecord_submitterId PaymentRecord[] @relation("PaymentRecord_submitterId")
+  paymentCheck_reviewerId PaymentCheck[] @relation("PaymentCheck_reviewerId")
+  paymentIssue_reporterId PaymentIssue[] @relation("PaymentIssue_reporterId")
+  paymentIssue_resolvedBy PaymentIssue[] @relation("PaymentIssue_resolvedBy")
+  message_senderId Message[] @relation("Message_senderId")
+  messageVisibility_userId MessageVisibility[] @relation("MessageVisibility_userId")
+  report_reporterId Report[] @relation("Report_reporterId")
+  report_subjectUserId Report[] @relation("Report_subjectUserId")
+  report_assignedAdminId Report[] @relation("Report_assignedAdminId")
+  block_blockerId Block[] @relation("Block_blockerId")
+  block_blockedId Block[] @relation("Block_blockedId")
+  notification_userId Notification[] @relation("Notification_userId")
+  auditEvent_actorId AuditEvent[] @relation("AuditEvent_actorId")
+  privacyRequest_userId PrivacyRequest[] @relation("PrivacyRequest_userId")
+  @@map("users")
+}
+
+model AdminRole {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  description String
+  adminPermission_roleId AdminPermission[] @relation("AdminPermission_roleId")
+  adminAssignment_roleId AdminAssignment[] @relation("AdminAssignment_roleId")
+  @@map("admin_roles")
+}
+
+model AdminPermission {
+  roleId String @map("role_id") @db.Uuid
+  permissionKey String @map("permission_key")
+  role AdminRole @relation("AdminPermission_roleId", fields: [roleId], references: [id], onDelete: Restrict)
+  @@id([roleId, permissionKey])
+  @@map("admin_permissions")
+}
+
+model AdminAssignment {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  user User @relation("AdminAssignment_userId", fields: [userId], references: [id], onDelete: Restrict)
+  role AdminRole @relation("AdminAssignment_roleId", fields: [roleId], references: [id], onDelete: Restrict)
+  @@id([userId, roleId])
+  @@map("admin_assignments")
+}
+
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  refreshTokenHash String @unique @map("refresh_token_hash")
+  familyId String @map("family_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation("Session_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+model FamilyProfile {
+  userId String @id @map("user_id") @db.Uuid
+  approximateArea String? @map("approximate_area")
+  bio String?
+  avatarKey String? @map("avatar_key")
+  visibility Boolean @default(false)
+  user User @relation("FamilyProfile_userId", fields: [userId], references: [id], onDelete: Restrict)
+  job_familyId Job[] @relation("Job_familyId")
+  booking_familyId Booking[] @relation("Booking_familyId")
+  conversation_familyId Conversation[] @relation("Conversation_familyId")
+  review_familyId Review[] @relation("Review_familyId")
+  favorite_familyId Favorite[] @relation("Favorite_familyId")
+  @@map("family_profiles")
+}
+
+model NannyProfile {
+  userId String @id @map("user_id") @db.Uuid
+  bio String?
+  experienceYears Int @default(0) @map("experience_years")
+  maxChildren Int @default(1) @map("max_children")
+  approximateArea String? @map("approximate_area")
+  hourlyRate Decimal? @map("hourly_rate") @db.Decimal(12, 2)
+  dailyRate Decimal? @map("daily_rate") @db.Decimal(12, 2)
+  monthlyRate Decimal? @map("monthly_rate") @db.Decimal(12, 2)
+  available Boolean @default(false)
+  visibility Boolean @default(false)
+  avatarKey String? @map("avatar_key")
+  averageRating Decimal? @db.Decimal(3, 2) @map("average_rating")
+  reviewCount Int @default(0) @map("review_count")
+  user User @relation("NannyProfile_userId", fields: [userId], references: [id], onDelete: Restrict)
+  nannySkill_nannyId NannySkill[] @relation("NannySkill_nannyId")
+  nannyLanguage_nannyId NannyLanguage[] @relation("NannyLanguage_nannyId")
+  nannyAgeGroup_nannyId NannyAgeGroup[] @relation("NannyAgeGroup_nannyId")
+  availabilitySlot_nannyId AvailabilitySlot[] @relation("AvailabilitySlot_nannyId")
+  caregiverCredential_nannyId CaregiverCredential[] @relation("CaregiverCredential_nannyId")
+  application_nannyId Application[] @relation("Application_nannyId")
+  booking_nannyId Booking[] @relation("Booking_nannyId")
+  paymentAcknowledgement_nannyId PaymentAcknowledgement[] @relation("PaymentAcknowledgement_nannyId")
+  conversation_nannyId Conversation[] @relation("Conversation_nannyId")
+  review_nannyId Review[] @relation("Review_nannyId")
+  favorite_nannyId Favorite[] @relation("Favorite_nannyId")
+  @@index([approximateArea, available, visibility])
+  @@map("nanny_profiles")
+}
+
+model NannySkill {
+  nannyId String @map("nanny_id") @db.Uuid
+  value String
+  nanny NannyProfile @relation("NannySkill_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@id([nannyId, value])
+  @@map("nanny_skills")
+}
+
+model NannyLanguage {
+  nannyId String @map("nanny_id") @db.Uuid
+  value String
+  nanny NannyProfile @relation("NannyLanguage_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@id([nannyId, value])
+  @@map("nanny_languages")
+}
+
+model NannyAgeGroup {
+  nannyId String @map("nanny_id") @db.Uuid
+  value String
+  nanny NannyProfile @relation("NannyAgeGroup_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@id([nannyId, value])
+  @@map("nanny_age_groups")
+}
+
+model AvailabilitySlot {
+  id String @id @default(uuid()) @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  weekday Int
+  startLocal String @map("start_local")
+  endLocal String @map("end_local")
+  timezone String @default("Africa/Addis_Ababa")
+  nanny NannyProfile @relation("AvailabilitySlot_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@index([nannyId])
+  @@map("availability_slots")
+}
+
+model VerificationSession {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  provider String
+  providerSessionRef String @unique @map("provider_session_ref")
+  status VerificationStatus @default(IN_PROGRESS)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  policyVersion String @map("policy_version")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation("VerificationSession_userId", fields: [userId], references: [id], onDelete: Restrict)
+  identityCheck_sessionId IdentityCheck[] @relation("IdentityCheck_sessionId")
+  @@index([userId])
+  @@map("verification_sessions")
+}
+
+model IdentityCheck {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+  type IdentityCheckType
+  outcome String
+  providerReference String? @map("provider_reference")
+  checkedAt DateTime @map("checked_at") @db.Timestamptz(3)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  reasonCode String? @map("reason_code")
+  environment ProviderEnvironment
+  session VerificationSession @relation("IdentityCheck_sessionId", fields: [sessionId], references: [id], onDelete: Restrict)
+  @@index([sessionId])
+  @@map("identity_checks")
+}
+
+model IdentityClaim {
+  userId String @id @map("user_id") @db.Uuid
+  providerSubjectDigest String? @unique @map("provider_subject_digest")
+  adultEligible Boolean @map("adult_eligible")
+  verifiedAt DateTime @map("verified_at") @db.Timestamptz(3)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  user User @relation("IdentityClaim_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@map("identity_claims")
+}
+
+model Consent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  purpose String
+  noticeVersion String @map("notice_version")
+  grantedAt DateTime @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  user User @relation("Consent_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@map("consents")
+}
+
+model CaregiverCredential {
+  id String @id @default(uuid()) @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  type String
+  issuer String?
+  privateObjectKey String @map("private_object_key")
+  issuedAt DateTime? @map("issued_at") @db.Timestamptz(3)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  status CredentialStatus @default(SUBMITTED)
+  reviewerId String? @map("reviewer_id") @db.Uuid
+  decisionReason String? @map("decision_reason")
+  nanny NannyProfile @relation("CaregiverCredential_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  reviewer User? @relation("CaregiverCredential_reviewerId", fields: [reviewerId], references: [id], onDelete: Restrict)
+  @@index([nannyId])
+  @@index([status])
+  @@map("caregiver_credentials")
+}
+
+model Job {
+  id String @id @default(uuid()) @db.Uuid
+  familyId String @map("family_id") @db.Uuid
+  title String
+  description String
+  careType String @map("care_type")
+  childCount Int @map("child_count")
+  ageBrackets String[] @map("age_brackets")
+  duties Json
+  approximateArea String @map("approximate_area")
+  budgetMin Decimal @map("budget_min") @db.Decimal(12, 2)
+  budgetMax Decimal @map("budget_max") @db.Decimal(12, 2)
+  startAt DateTime @map("start_at") @db.Timestamptz(3)
+  endAt DateTime @map("end_at") @db.Timestamptz(3)
+  schedule Json?
+  requirements Json?
+  status JobStatus @default(DRAFT)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  family FamilyProfile @relation("Job_familyId", fields: [familyId], references: [userId], onDelete: Restrict)
+  application_jobId Application[] @relation("Application_jobId")
+  booking_jobId Booking? @relation("Booking_jobId")
+  @@index([familyId])
+  @@index([status, approximateArea])
+  @@map("jobs")
+}
+
+model Application {
+  id String @id @default(uuid()) @db.Uuid
+  jobId String @map("job_id") @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  introduction String
+  status ApplicationStatus @default(PENDING)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  job Job @relation("Application_jobId", fields: [jobId], references: [id], onDelete: Restrict)
+  nanny NannyProfile @relation("Application_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  offer_applicationId Offer[] @relation("Offer_applicationId")
+  conversation_applicationId Conversation? @relation("Conversation_applicationId")
+  @@unique([jobId, nannyId])
+  @@index([nannyId])
+  @@map("applications")
+}
+
+model Offer {
+  id String @id @default(uuid()) @db.Uuid
+  applicationId String @map("application_id") @db.Uuid
+  version Int
+  proposerId String @map("proposer_id") @db.Uuid
+  amount Decimal @db.Decimal(12, 2)
+  currency String @default("ETB")
+  schedule Json
+  terms String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  application Application @relation("Offer_applicationId", fields: [applicationId], references: [id], onDelete: Restrict)
+  proposer User @relation("Offer_proposerId", fields: [proposerId], references: [id], onDelete: Restrict)
+  booking_acceptedOfferId Booking? @relation("Booking_acceptedOfferId")
+  @@unique([applicationId, version])
+  @@map("offers")
+}
+
+model Booking {
+  id String @id @default(uuid()) @db.Uuid
+  jobId String @unique @map("job_id") @db.Uuid
+  acceptedOfferId String @unique @map("accepted_offer_id") @db.Uuid
+  familyId String @map("family_id") @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  amount Decimal @db.Decimal(12, 2)
+  currency String @default("ETB")
+  termsSnapshot Json @map("terms_snapshot")
+  startAt DateTime @map("start_at") @db.Timestamptz(3)
+  endAt DateTime @map("end_at") @db.Timestamptz(3)
+  status BookingStatus @default(CONFIRMED)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  job Job @relation("Booking_jobId", fields: [jobId], references: [id], onDelete: Restrict)
+  acceptedOffer Offer @relation("Booking_acceptedOfferId", fields: [acceptedOfferId], references: [id], onDelete: Restrict)
+  family FamilyProfile @relation("Booking_familyId", fields: [familyId], references: [userId], onDelete: Restrict)
+  nanny NannyProfile @relation("Booking_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  bookingAddress_bookingId BookingAddress? @relation("BookingAddress_bookingId")
+  bookingEvent_bookingId BookingEvent[] @relation("BookingEvent_bookingId")
+  paymentRecord_bookingId PaymentRecord[] @relation("PaymentRecord_bookingId")
+  review_bookingId Review? @relation("Review_bookingId")
+  report_bookingId Report[] @relation("Report_bookingId")
+  @@index([familyId])
+  @@index([nannyId])
+  @@map("bookings")
+}
+
+model BookingAddress {
+  bookingId String @id @map("booking_id") @db.Uuid
+  encryptedAddress String @map("encrypted_address")
+  accessGrantedAt DateTime @map("access_granted_at") @db.Timestamptz(3)
+  booking Booking @relation("BookingAddress_bookingId", fields: [bookingId], references: [id], onDelete: Restrict)
+  @@map("booking_addresses")
+}
+
+model BookingEvent {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @map("booking_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  eventType String @map("event_type")
+  reason String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking Booking @relation("BookingEvent_bookingId", fields: [bookingId], references: [id], onDelete: Restrict)
+  actor User @relation("BookingEvent_actorId", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([bookingId])
+  @@map("booking_events")
+}
+
+model PaymentRecord {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @map("booking_id") @db.Uuid
+  submitterId String @map("submitter_id") @db.Uuid
+  provider String
+  referenceDigest String @map("reference_digest")
+  encryptedReference String @map("encrypted_reference")
+  claimedAmount Decimal @map("claimed_amount") @db.Decimal(12, 2)
+  currency String @default("ETB")
+  privateReceiptKey String? @map("private_receipt_key")
+  verificationStatus PaymentStatus @default(SUBMITTED) @map("verification_status")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking Booking @relation("PaymentRecord_bookingId", fields: [bookingId], references: [id], onDelete: Restrict)
+  submitter User @relation("PaymentRecord_submitterId", fields: [submitterId], references: [id], onDelete: Restrict)
+  paymentCheck_paymentId PaymentCheck[] @relation("PaymentCheck_paymentId")
+  paymentAcknowledgement_paymentId PaymentAcknowledgement? @relation("PaymentAcknowledgement_paymentId")
+  paymentIssue_paymentId PaymentIssue[] @relation("PaymentIssue_paymentId")
+  @@unique([provider, referenceDigest])
+  @@index([bookingId])
+  @@map("payment_records")
+}
+
+model PaymentCheck {
+  id String @id @default(uuid()) @db.Uuid
+  paymentId String @map("payment_id") @db.Uuid
+  source VerificationSource
+  outcome String
+  reviewerId String? @map("reviewer_id") @db.Uuid
+  providerReference String? @map("provider_reference")
+  verifiedAmount Decimal? @map("verified_amount") @db.Decimal(12, 2)
+  reasonCode String? @map("reason_code")
+  checkedAt DateTime @map("checked_at") @db.Timestamptz(3)
+  payment PaymentRecord @relation("PaymentCheck_paymentId", fields: [paymentId], references: [id], onDelete: Restrict)
+  reviewer User? @relation("PaymentCheck_reviewerId", fields: [reviewerId], references: [id], onDelete: Restrict)
+  @@index([paymentId])
+  @@map("payment_checks")
+}
+
+model PaymentAcknowledgement {
+  paymentId String @id @map("payment_id") @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  acknowledgedAt DateTime @map("acknowledged_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  reason String?
+  payment PaymentRecord @relation("PaymentAcknowledgement_paymentId", fields: [paymentId], references: [id], onDelete: Restrict)
+  nanny NannyProfile @relation("PaymentAcknowledgement_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@map("payment_acknowledgements")
+}
+
+model PaymentIssue {
+  id String @id @default(uuid()) @db.Uuid
+  paymentId String @map("payment_id") @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  status String
+  reason String
+  resolutionNote String? @map("resolution_note")
+  resolvedBy String? @map("resolved_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  payment PaymentRecord @relation("PaymentIssue_paymentId", fields: [paymentId], references: [id], onDelete: Restrict)
+  reporter User @relation("PaymentIssue_reporterId", fields: [reporterId], references: [id], onDelete: Restrict)
+  resolver User? @relation("PaymentIssue_resolvedBy", fields: [resolvedBy], references: [id], onDelete: Restrict)
+  @@index([paymentId])
+  @@map("payment_issues")
+}
+
+model Conversation {
+  id String @id @default(uuid()) @db.Uuid
+  applicationId String @unique @map("application_id") @db.Uuid
+  familyId String @map("family_id") @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  status String
+  application Application @relation("Conversation_applicationId", fields: [applicationId], references: [id], onDelete: Restrict)
+  family FamilyProfile @relation("Conversation_familyId", fields: [familyId], references: [userId], onDelete: Restrict)
+  nanny NannyProfile @relation("Conversation_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  message_conversationId Message[] @relation("Message_conversationId")
+  @@index([familyId])
+  @@index([nannyId])
+  @@map("conversations")
+}
+
+model Message {
+  id String @id @default(uuid()) @db.Uuid
+  conversationId String @map("conversation_id") @db.Uuid
+  senderId String @map("sender_id") @db.Uuid
+  clientMessageId String @map("client_message_id")
+  type String
+  encryptedContent String? @map("encrypted_content")
+  privateAttachmentKey String? @map("private_attachment_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation Conversation @relation("Message_conversationId", fields: [conversationId], references: [id], onDelete: Restrict)
+  sender User @relation("Message_senderId", fields: [senderId], references: [id], onDelete: Restrict)
+  messageVisibility_messageId MessageVisibility[] @relation("MessageVisibility_messageId")
+  @@unique([senderId, clientMessageId])
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model MessageVisibility {
+  messageId String @map("message_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  hiddenAt DateTime? @map("hidden_at") @db.Timestamptz(3)
+  readAt DateTime? @map("read_at") @db.Timestamptz(3)
+  message Message @relation("MessageVisibility_messageId", fields: [messageId], references: [id], onDelete: Restrict)
+  user User @relation("MessageVisibility_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@id([messageId, userId])
+  @@map("message_visibility")
+}
+
+model Review {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @unique @map("booking_id") @db.Uuid
+  familyId String @map("family_id") @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  rating Int
+  subratings Json?
+  comment String?
+  moderationStatus String @map("moderation_status")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking Booking @relation("Review_bookingId", fields: [bookingId], references: [id], onDelete: Restrict)
+  family FamilyProfile @relation("Review_familyId", fields: [familyId], references: [userId], onDelete: Restrict)
+  nanny NannyProfile @relation("Review_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@index([nannyId])
+  @@map("reviews")
+}
+
+model Favorite {
+  familyId String @map("family_id") @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  family FamilyProfile @relation("Favorite_familyId", fields: [familyId], references: [userId], onDelete: Restrict)
+  nanny NannyProfile @relation("Favorite_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@id([familyId, nannyId])
+  @@map("favorites")
+}
+
+model Report {
+  id String @id @default(uuid()) @db.Uuid
+  reporterId String @map("reporter_id") @db.Uuid
+  subjectUserId String @map("subject_user_id") @db.Uuid
+  bookingId String? @map("booking_id") @db.Uuid
+  category String
+  severity String
+  status String
+  privateDescription String @map("private_description")
+  assignedAdminId String? @map("assigned_admin_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  reporter User @relation("Report_reporterId", fields: [reporterId], references: [id], onDelete: Restrict)
+  subjectUser User @relation("Report_subjectUserId", fields: [subjectUserId], references: [id], onDelete: Restrict)
+  booking Booking? @relation("Report_bookingId", fields: [bookingId], references: [id], onDelete: Restrict)
+  assignedAdmin User? @relation("Report_assignedAdminId", fields: [assignedAdminId], references: [id], onDelete: Restrict)
+  @@index([status])
+  @@index([subjectUserId])
+  @@map("reports")
+}
+
+model Block {
+  blockerId String @map("blocker_id") @db.Uuid
+  blockedId String @map("blocked_id") @db.Uuid
+  blocker User @relation("Block_blockerId", fields: [blockerId], references: [id], onDelete: Restrict)
+  blocked User @relation("Block_blockedId", fields: [blockedId], references: [id], onDelete: Restrict)
+  @@id([blockerId, blockedId])
+  @@map("blocks")
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  type String
+  safePayload Json @map("safe_payload")
+  readAt DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation("Notification_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @map("actor_id") @db.Uuid
+  action String
+  resourceType String @map("resource_type")
+  resourceId String @map("resource_id")
+  reasonCode String? @map("reason_code")
+  requestId String @map("request_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor User? @relation("AuditEvent_actorId", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([resourceType, resourceId])
+  @@map("audit_events")
+}
+
+model PrivacyRequest {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  type String
+  status String
+  resolution String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("PrivacyRequest_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@map("privacy_requests")
+}
+
+model OutboxEvent {
+  id String @id @default(uuid()) @db.Uuid
+  eventType String @map("event_type")
+  aggregateId String @map("aggregate_id") @db.Uuid
+  minimalPayload Json @map("minimal_payload")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  attempts Int @default(0)
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}
