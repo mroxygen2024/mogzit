@@ -1,6 +1,6 @@
 # Mogzit
 
-Childcare marketplace for Ethiopia. Requirements: [docs/srs/MOGZIT_SRS_v2.0.md](docs/srs/MOGZIT_SRS_v2.0.md).
+Childcare marketplace platform for Ethiopia. Requirements: [docs/srs/MOGZIT_SRS_v2.0.md](docs/srs/MOGZIT_SRS_v2.0.md).
 
 **Status:** foundation plus family/nanny registration with phone verification (AUTH-01, 02).
 Sign-in and other features are not built. All external providers are synthetic mocks; nothing
