@@ -1,0 +1,63 @@
+import { randomUUID } from 'node:crypto';
+import type { IdentityProvider, OtpSender, PaymentVerifier, PrivateStorage } from './ports.js';
+
+// Synthetic outcomes only. Every result is labeled "mock" so it can never earn a real badge.
+
+export function mockIdentityProvider(): IdentityProvider {
+  const sessions = new Map<string, Date>();
+  return {
+    async startSession() {
+      const providerSessionRef = `mock-${randomUUID()}`;
+      const expiresAt = new Date(Date.now() + 10 * 60_000);
+      sessions.set(providerSessionRef, expiresAt);
+      return { providerSessionRef, expiresAt };
+    },
+    async getResult(ref) {
+      const expiresAt = sessions.get(ref);
+      const outcome = expiresAt && expiresAt.getTime() > Date.now() ? 'passed' : 'failed';
+      return { outcome, environment: 'mock' };
+    },
+  };
+}
+
+/** References starting SYNTHETIC-OK match; SYNTHETIC-BAD mismatch; anything else is unverifiable. */
+export const mockPaymentVerifier: PaymentVerifier = {
+  async verify({ reference }) {
+    const outcome = reference.startsWith('SYNTHETIC-OK')
+      ? 'matched'
+      : reference.startsWith('SYNTHETIC-BAD')
+        ? 'mismatch'
+        : 'unverifiable';
+    return { outcome, environment: 'mock' };
+  },
+};
+
+/** Keeps codes in memory for tests and never logs them. */
+export function mockOtpSender(): OtpSender & { lastCode(phone: string): string | undefined } {
+  const sent = new Map<string, string>();
+  return {
+    async send({ phone, code }) {
+      sent.set(phone, code);
+    },
+    lastCode: (phone) => sent.get(phone),
+  };
+}
+
+export function memoryStorage(): PrivateStorage {
+  const objects = new Map<string, Uint8Array>();
+  return {
+    async put(data) {
+      const key = randomUUID();
+      objects.set(key, data);
+      return { key };
+    },
+    async get(key) {
+      const data = objects.get(key);
+      if (!data) throw new Error('object not found');
+      return data;
+    },
+    async delete(key) {
+      objects.delete(key);
+    },
+  };
+}
