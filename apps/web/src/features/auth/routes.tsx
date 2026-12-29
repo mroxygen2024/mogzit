@@ -1,7 +1,8 @@
 import type { RouteObject } from 'react-router';
-import { Placeholder } from '../../routes/placeholder';
+import { RegisterPage } from './register-page';
+import { SignInPlaceholder } from './sign-in-placeholder';
 
-// Replace placeholders with this feature's screens.
 export const authRoutes: RouteObject[] = [
-  { path: 'sign-in', element: <Placeholder title="nav.signIn" /> },
+  { path: 'sign-in', element: <SignInPlaceholder /> },
+  { path: 'register', element: <RegisterPage /> },
 ];
