@@ -12,6 +12,7 @@ const app = createApp({
   env,
   db,
   adapters: createAdapters(env),
+  redis,
   pingRedis: () =>
     redis.ping().then(
       () => true,

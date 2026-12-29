@@ -2,8 +2,9 @@
 
 Childcare marketplace for Ethiopia. Requirements: [docs/srs/MOGZIT_SRS_v2.0.md](docs/srs/MOGZIT_SRS_v2.0.md).
 
-**Status:** project foundation only. No product features are implemented. All external
-providers are synthetic mocks; nothing here verifies a real identity or payment.
+**Status:** foundation plus family/nanny registration with phone verification (AUTH-01, 02).
+Sign-in and other features are not built. All external providers are synthetic mocks; nothing
+here verifies a real identity or payment, and no SMS is sent.
 
 ## Setup
 
@@ -11,7 +12,7 @@ Needs Node 24, pnpm (version in `package.json`), PostgreSQL 16+ and Redis 7+.
 Optional containers: `docker compose -f infra/docker-compose.yml up -d`.
 
 ```sh
-cp .env.example .env   # set DATABASE_URL, JWT_SIGNING_KEY (32+ chars), PII_KEY_REFERENCE
+cp .env.example .env   # set DATABASE_URL, JWT_SIGNING_KEY and PII_DIGEST_KEY (32+ chars), PII_KEY_REFERENCE
 pnpm install
 pnpm db:deploy
 pnpm db:seed           # admin roles and permissions only
