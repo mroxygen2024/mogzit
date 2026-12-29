@@ -11,7 +11,7 @@ this is test
 
 Needs Node 24, pnpm (version in `package.json`), PostgreSQL 16+ and Redis 7+.
 Optional containers: `docker compose -f infra/docker-compose.yml up -d`.
-
+thisis also 
 ```sh
 cp .env.example .env   # set DATABASE_URL, JWT_SIGNING_KEY and PII_DIGEST_KEY (32+ chars), PII_KEY_REFERENCE
 pnpm install
