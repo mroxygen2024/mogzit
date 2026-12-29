@@ -7,6 +7,7 @@ Sign-in and other features are not built. All external providers are synthetic m
 here verifies a real identity or payment, and no SMS is sent.
 
 ## Setup
+this is test
 
 Needs Node 24, pnpm (version in `package.json`), PostgreSQL 16+ and Redis 7+.
 Optional containers: `docker compose -f infra/docker-compose.yml up -d`.
