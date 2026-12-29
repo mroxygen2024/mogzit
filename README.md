@@ -41,4 +41,3 @@ docs                SRS, ADRs, ownership, roadmap
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [team ownership](docs/TEAM_OWNERSHIP.md) and the
 [roadmap](docs/DEVELOPMENT_ROADMAP.md).
-# mogzit

@@ -1,0 +1,36 @@
+# Later rules win. Proposed map: see docs/TEAM_OWNERSHIP.md.
+*                                        @mroxygen2024
+
+/apps/api/src/modules/auth/              @fahmi551
+/apps/api/src/middleware/auth.ts         @fahmi551 @mroxygen2024
+/apps/web/src/features/auth/             @fahmi551
+/packages/contracts/src/auth.ts          @fahmi551 @mroxygen2024
+
+/apps/api/src/modules/kyc/               @mineme3
+
+/apps/api/src/modules/profiles/          @oii-233 @mikii-john
+/apps/api/src/modules/discovery/         @oii-233
+/apps/web/src/features/family/           @oii-233
+/apps/web/src/features/discovery/        @oii-233
+
+/apps/api/src/modules/jobs/              @mikii-john
+/apps/api/src/modules/applications/      @mikii-john
+/apps/web/src/features/nanny/            @mikii-john
+/apps/web/src/features/jobs/             @mikii-john
+
+/apps/api/src/modules/bookings/          @galo19pr
+/apps/api/src/modules/messaging/         @galo19pr
+/apps/api/src/modules/payments/          @galo19pr
+/apps/api/src/modules/notifications/     @galo19pr
+/apps/web/src/features/bookings/         @galo19pr
+
+/apps/api/src/modules/vetting/           @yumna08
+/apps/api/src/modules/admin/             @yumna08
+/apps/api/src/modules/reviews/           @yumna08
+/apps/api/src/modules/safety/            @yumna08
+/apps/api/src/modules/privacy/           @yumna08
+/apps/web/src/features/admin/            @yumna08
+/tests/security/                         @yumna08
+
+/prisma/                                 @mroxygen2024
+/.github/                                @mroxygen2024
