@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/noto-sans-ethiopic/400.css';
+@import '@fontsource/noto-sans-ethiopic/600.css';
+
+/* SRS 9.1 design tokens. Use these names, not raw hex values. */
+@theme {
+  --color-primary: #166534;
+  --color-primary-hover: #14532d;
+  --color-soft: #dcfce7;
+  --color-canvas: #faf9f6;
+  --color-surface: #ffffff;
+  --color-ink: #172b25;
+  --color-muted: #4b5f58;
+  --color-line: #d9ded9;
+  --color-accent: #f3c98b;
+  --color-danger: #9f1239;
+  --color-control: #6b7c75;
+  --font-sans: 'Inter Variable', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --radius-card: 1rem;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    @apply outline-primary outline-2 outline-offset-2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
