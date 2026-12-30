@@ -7,11 +7,10 @@ Sign-in and other features are not built. All external providers are synthetic m
 here verifies a real identity or payment, and no SMS is sent.
 
 ## Setup
-this is test
 
 Needs Node 24, pnpm (version in `package.json`), PostgreSQL 16+ and Redis 7+.
 Optional containers: `docker compose -f infra/docker-compose.yml up -d`.
-thisis also 
+
 ```sh
 cp .env.example .env   # set DATABASE_URL, JWT_SIGNING_KEY and PII_DIGEST_KEY (32+ chars), PII_KEY_REFERENCE
 pnpm install
@@ -19,6 +18,16 @@ pnpm db:deploy
 pnpm db:seed           # admin roles and permissions only
 pnpm dev               # web :5173, API :4000, contracts watch
 pnpm --filter @mogzit/api dev:worker
+```
+
+Without Docker, first create the role and database named in `DATABASE_URL` and start Redis.
+The role needs `CREATEDB` for `pnpm db:migrate`, not for `pnpm db:deploy`.
+
+Check that the API is up:
+
+```sh
+curl http://localhost:4000/api/v1/health/live    # process is running
+curl http://localhost:4000/api/v1/health/ready   # PostgreSQL and Redis are reachable, else 503
 ```
 
 ## Commands
@@ -41,5 +50,5 @@ tests               architecture, integration, e2e, security, load
 docs                SRS, ADRs, ownership, roadmap
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [team ownership](docs/TEAM_OWNERSHIP.md) and the
+See [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) for coding agents, [team ownership](docs/TEAM_OWNERSHIP.md) and the
 [roadmap](docs/DEVELOPMENT_ROADMAP.md).
