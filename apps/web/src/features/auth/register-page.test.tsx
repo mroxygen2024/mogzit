@@ -2,13 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authRoutes } from './routes';
+import { saveDraft } from './signup-draft';
 
-const open = () =>
+const open = (path = '/register') =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={createMemoryRouter(authRoutes, { initialEntries: ['/register'] })} />
+      <RouterProvider router={createMemoryRouter(authRoutes, { initialEntries: [path] })} />
     </QueryClientProvider>,
   );
 
@@ -23,16 +24,18 @@ const failure = (code: string, fieldErrors = {}) => ({
   error: { code, message: 'x', fieldErrors, requestId: 'r' },
 });
 
-async function fillDetails() {
+async function fillDetails(role = 'Find childcare') {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('radio', { name: 'Find childcare' }));
+  await user.click(screen.getByRole('radio', { name: role }));
   await user.type(screen.getByLabelText('Full name'), 'Synthetic Person');
   await user.type(screen.getByLabelText('Mobile number'), '0911000000');
   await user.type(screen.getByLabelText('Password'), 'synthetic passphrase');
+  await user.click(screen.getByRole('checkbox', { name: /I agree/ }));
   await user.click(screen.getByRole('button', { name: 'Send code' }));
   return user;
 }
 
+beforeEach(() => saveDraft({}));
 afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();
@@ -46,6 +49,10 @@ describe('registration screen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
     expect(await screen.findByText('Choose one option.')).toBeInTheDocument();
     expect(screen.getByLabelText('Mobile number')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('checkbox', { name: /I agree/ })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -71,13 +78,56 @@ describe('registration screen', () => {
     expect(sessionStorage.getItem('mogzit.signup')).toBeNull();
   });
 
+  it.each(['Find childcare', 'Work as a nanny'])(
+    'submits the chosen role and consent: %s',
+    async (role) => {
+      const fetch = vi.fn().mockImplementation(() => reply(202, { data: challenge, meta: {} }));
+      vi.stubGlobal('fetch', fetch);
+      open();
+      await fillDetails(role);
+      await screen.findByLabelText('6-digit code');
+      expect(JSON.parse(fetch.mock.calls[0]![1].body)).toMatchObject({
+        role: role === 'Find childcare' ? 'family' : 'nanny',
+        acceptTerms: true,
+      });
+    },
+  );
+
   it('resumes the code step after a reload', () => {
     sessionStorage.setItem(
       'mogzit.signup',
       JSON.stringify({ challengeId: challenge.challengeId, resendAt: 0 }),
     );
-    open();
+    open('/register/verify');
     expect(screen.getByLabelText('6-digit code')).toBeInTheDocument();
+  });
+
+  it('sends a visitor without a pending sign-up back to the form', async () => {
+    open('/register/verify');
+    expect(await screen.findByLabelText('Mobile number')).toBeInTheDocument();
+  });
+
+  it('keeps the entered details when returning from the code step', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => reply(202, { data: challenge, meta: {} })),
+    );
+    open();
+    const user = await fillDetails();
+    await user.click(await screen.findByRole('button', { name: 'Change details' }));
+    expect(screen.getByRole('radio', { name: 'Find childcare' })).toBeChecked();
+    expect(screen.getByLabelText('Mobile number')).toHaveValue('0911000000');
+    expect(JSON.stringify(sessionStorage)).not.toMatch(/911|passphrase/);
+  });
+
+  it('validates a field as soon as it is left, and can reveal the password', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.type(screen.getByLabelText('Mobile number'), '12345');
+    await user.tab();
+    expect(await screen.findByText('Enter an Ethiopian mobile number.')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Show password' }));
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
   });
 
   it('reports a network failure', async () => {

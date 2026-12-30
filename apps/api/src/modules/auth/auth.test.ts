@@ -50,7 +50,13 @@ function setup() {
 }
 
 const phone = '+251911000000';
-const form = { role: 'family', name: 'Synthetic Person', phone, password: 'synthetic passphrase' };
+const form = {
+  role: 'family',
+  name: 'Synthetic Person',
+  phone,
+  password: 'synthetic passphrase',
+  acceptTerms: true,
+};
 const later = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
 const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
 
@@ -64,6 +70,45 @@ describe('registration (AUTH-01)', () => {
     const res = await post('register', { ...form, phone: '12345', password: 'short' }).expect(422);
     expect(Object.keys(res.body.error.fieldErrors)).toEqual(['phone', 'password']);
     expect(users).toEqual([]);
+  });
+
+  it.each(['0911000000', '911000000', '251911000000', '+251 (911) 00-0000'])(
+    'normalizes %s to one number',
+    async (written) => {
+      const { post, otp } = setup();
+      await post('register', { ...form, phone: written }).expect(202);
+      expect(otp.lastCode(phone)).toBeDefined();
+    },
+  );
+
+  it.each(['family', 'nanny'])('registers a %s and records consent', async (role) => {
+    const { post, otp, users } = setup();
+    const { body } = await post('register', { ...form, role }).expect(202);
+    const verified = await post('otp/verify', {
+      challengeId: body.data.challengeId,
+      code: otp.lastCode(phone),
+    }).expect(200);
+    expect(verified.body.data).toEqual({ verified: true });
+    const granted = { noticeVersion: 'draft-1', grantedAt: expect.any(Date) };
+    expect(users[0]).toMatchObject({
+      role,
+      passwordHash: expect.stringMatching(/^\$2[aby]\$/),
+      consent_userId: {
+        create: [
+          { purpose: 'terms', ...granted },
+          { purpose: 'privacy', ...granted },
+        ],
+      },
+    });
+  });
+
+  it('requires consent', async () => {
+    const { post, send } = setup();
+    for (const acceptTerms of [false, undefined]) {
+      const res = await post('register', { ...form, acceptTerms }).expect(422);
+      expect(Object.keys(res.body.error.fieldErrors)).toEqual(['acceptTerms']);
+    }
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('creates a hashed, normalized account only after verification', async () => {
