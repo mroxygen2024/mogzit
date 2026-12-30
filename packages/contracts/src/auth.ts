@@ -28,15 +28,18 @@ export const phoneSchema = z
   .pipe(z.string().regex(/^(?:\+?251|0)?[79]\d{8}$/, 'Enter an Ethiopian mobile number'))
   .transform((v) => `+251${v.slice(-9)}`);
 
+/** Rules for a password being set, at registration or recovery. */
+export const newPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+  // bcrypt ignores everything after 72 bytes.
+  .refine((v) => new TextEncoder().encode(v).length <= 72, 'Password is too long');
+
 export const registerSchema = z.strictObject({
   role: z.enum(SELF_SERVICE_ROLES, 'Choose family or nanny'),
   name: z.string().trim().min(2, 'Enter your name').max(80, 'Name is too long'),
   phone: phoneSchema,
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
-    // bcrypt ignores everything after 72 bytes.
-    .refine((v) => new TextEncoder().encode(v).length <= 72, 'Password is too long'),
+  password: newPasswordSchema,
   acceptTerms: z.boolean().refine((v) => v, 'Accept the terms and privacy notice'),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
@@ -83,3 +86,27 @@ export interface SessionResponse {
 export type LoginResponse =
   | ({ status: 'authenticated' } & SessionResponse)
   | { status: 'verification_required'; challenge: OtpChallengeResponse };
+
+// Password recovery (AUTH-04).
+export const RESET_TOKEN_TTL_SECONDS = 10 * 60;
+
+export const forgotPasswordSchema = z.strictObject({ phone: phoneSchema });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .strictObject({
+    resetToken: z.string().min(1).max(100),
+    password: newPasswordSchema,
+    confirmPassword: z.string().min(1, 'Enter the password again'),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'The passwords do not match',
+  });
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/** Proof that the code was verified. Single use; the client keeps it in memory only. */
+export interface ResetAuthorization {
+  resetToken: string;
+  expiresInSeconds: number;
+}
