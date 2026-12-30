@@ -8,6 +8,7 @@ export { ConfirmDialog } from './confirm-dialog';
 export { Dialog } from './dialog';
 export { DropdownMenu, type MenuItem } from './dropdown-menu';
 export { Form, FormActions, FormError } from './form';
+export { CardGrid, Page, PageHeader } from './page';
 export { RadioGroup } from './radio-group';
 export { SelectField } from './select-field';
 export { EmptyState, ErrorState, PageSkeleton, Skeleton, SkeletonCard } from './states';
