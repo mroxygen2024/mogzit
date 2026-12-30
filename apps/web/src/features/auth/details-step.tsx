@@ -8,13 +8,18 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import { Button, Checkbox, Form, FormError, RadioGroup, TextField } from '../../components/ui';
 import { useT, type MessageKey } from '../../i18n';
 import { api, ApiError } from '../../lib/api';
 import { errorKey } from './error-message';
 import { loadDraft, saveDraft } from './signup-draft';
 
-const FIELDS = ['role', 'name', 'phone', 'password'] as const;
+const FIELDS = ['role', 'name', 'phone', 'password', 'acceptTerms'] as const;
+const NOTICES = [
+  { to: '/terms', label: 'footer.terms' },
+  { to: '/privacy', label: 'footer.privacy' },
+] as const;
 
 export function DetailsStep({ onSent }: { onSent: (challenge: OtpChallengeResponse) => void }) {
   const t = useT();
@@ -80,6 +85,25 @@ export function DetailsStep({ onSent }: { onSent: (challenge: OtpChallengeRespon
         checked={showPassword}
         onChange={(event) => setShowPassword(event.target.checked)}
       />
+      <div>
+        <Checkbox
+          label={t('auth.terms.label')}
+          error={message('acceptTerms')}
+          {...register('acceptTerms')}
+        />
+        <p className="text-muted flex flex-wrap items-center gap-x-3 text-sm">
+          {t('auth.terms.read')}
+          {NOTICES.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className="text-primary inline-flex min-h-11 items-center underline"
+            >
+              {t(label)}
+            </Link>
+          ))}
+        </p>
+      </div>
       <FormError>
         {submit.isError && !hasRejectedField ? t(errorKey(submit.error)) : null}
       </FormError>

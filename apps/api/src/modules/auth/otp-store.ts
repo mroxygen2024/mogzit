@@ -8,7 +8,12 @@ export interface OtpChallenge {
   codeExpiresAt: number;
   version: number;
   /** Null when the number already has an account: the challenge can never succeed. */
-  pending: { role: 'family' | 'nanny'; name: string; passwordHash: string } | null;
+  pending: {
+    role: 'family' | 'nanny';
+    name: string;
+    passwordHash: string;
+    consentedAt: string;
+  } | null;
 }
 
 /** Short-lived state: challenges and throttle counters. */
