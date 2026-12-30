@@ -19,7 +19,8 @@ export function FormActions({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       {...props}
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+      // Never reversed: what is seen must match the focus order.
+      className={cn('flex flex-col gap-2 sm:flex-row sm:justify-end', className)}
     />
   );
 }
