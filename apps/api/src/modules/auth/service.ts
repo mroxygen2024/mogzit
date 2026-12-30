@@ -1,7 +1,6 @@
-import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   CONSENT_NOTICES,
-  OTP_LENGTH,
   type OtpChallengeResponse,
   type OtpVerifyInput,
   type RegisterInput,
@@ -9,18 +8,11 @@ import {
 import bcrypt from 'bcryptjs';
 import type { OtpSender } from '../../adapters/ports.js';
 import type { Db } from '../../config/db.js';
-import { logger } from '../../config/logger.js';
 import { AppError } from '../../middleware/errors.js';
+import { OTP_POLICY, otpKit, wrongCode } from './otp.js';
 import type { OtpChallenge, OtpStore } from './otp-store.js';
 
-export const OTP_POLICY = {
-  codeTtlSeconds: 5 * 60,
-  challengeTtlSeconds: 30 * 60,
-  resendAfterSeconds: 60,
-  sendsPerPhonePerHour: 5,
-  attemptsPerCode: 5,
-  requestsPerIpPerHour: 30,
-};
+export { OTP_POLICY };
 
 export interface RegistrationDeps {
   db: Pick<Db, 'user'>;
@@ -30,15 +22,7 @@ export interface RegistrationDeps {
   passwordCost?: number;
 }
 
-/** Enough to recognize your own number, not enough to learn someone else's. */
-const maskPhone = (phone: string) => `${phone.slice(0, 4)} ••• ••• ${phone.slice(-3)}`;
-
 const expired = () => new AppError('NOT_FOUND', 'This sign-up has expired. Start again.');
-const wrongCode = () =>
-  new AppError('VALIDATION_FAILED', 'Check the highlighted fields', {
-    code: ['That code is wrong or has expired'],
-  });
-const throttled = () => new AppError('RATE_LIMITED', 'Too many attempts. Try again later.');
 
 /**
  * AUTH-01 and AUTH-02. The account is created only after the phone is verified, so nobody
@@ -52,46 +36,17 @@ export function registrationService({
   digestKey,
   passwordCost = 12,
 }: RegistrationDeps) {
-  const digest = (value: string) => createHmac('sha256', digestKey).update(value).digest('hex');
-
-  async function limit(key: string, windowSeconds: number, max: number) {
-    if ((await store.hit(key, windowSeconds)) > max) throw throttled();
-  }
-
-  const limitIp = (action: string, ip: string) =>
-    limit(`ip:${action}:${ip}`, 3600, OTP_POLICY.requestsPerIpPerHour);
-
-  async function limitSend(phoneDigest: string) {
-    await limit(`cooldown:${phoneDigest}`, OTP_POLICY.resendAfterSeconds, 1);
-    await limit(`sends:${phoneDigest}`, 3600, OTP_POLICY.sendsPerPhonePerHour);
-  }
+  const kit = otpKit({ otp, store, digestKey });
+  const { digest, limitIp, limitSend } = kit;
 
   async function issue(
     challengeId: string,
     challenge: Omit<OtpChallenge, 'codeHash' | 'codeExpiresAt'>,
   ): Promise<OtpChallengeResponse> {
-    const code = String(randomInt(10 ** OTP_LENGTH)).padStart(OTP_LENGTH, '0');
-    await store.save(
-      challengeId,
-      {
-        ...challenge,
-        codeHash: digest(`${challengeId}:${code}`),
-        codeExpiresAt: Date.now() + OTP_POLICY.codeTtlSeconds * 1000,
-      },
-      OTP_POLICY.challengeTtlSeconds,
-    );
-    if (challenge.pending || challenge.userId) {
-      // Not awaited: provider latency or failure must not reveal whether an account exists.
-      void otp
-        .send({ phone: challenge.phone, code })
-        .catch((error: Error) => logger.warn({ reason: error.message }, 'otp delivery failed'));
-    }
-    return {
-      challengeId,
-      maskedPhone: maskPhone(challenge.phone),
-      expiresInSeconds: OTP_POLICY.codeTtlSeconds,
-      resendAfterSeconds: OTP_POLICY.resendAfterSeconds,
-    };
+    const { code, ...secret } = kit.newCode(challengeId);
+    await store.save(challengeId, { ...challenge, ...secret }, OTP_POLICY.challengeTtlSeconds);
+    if (challenge.pending || challenge.userId) kit.deliver(challenge.phone, code);
+    return kit.response(challengeId, challenge.phone);
   }
 
   return {
@@ -143,19 +98,10 @@ export function registrationService({
       await limitIp('verify', ip);
       const challenge = await store.load(challengeId);
       if (!challenge) throw expired();
-      await limit(
-        `attempts:${challengeId}:${challenge.version}`,
-        OTP_POLICY.challengeTtlSeconds,
-        OTP_POLICY.attemptsPerCode,
-      );
-      const matches = timingSafeEqual(
-        Buffer.from(challenge.codeHash, 'hex'),
-        Buffer.from(digest(`${challengeId}:${code}`), 'hex'),
-      );
+      await kit.limitAttempts(challengeId, challenge.version);
+      const matches = kit.matches(challengeId, code, challenge);
       const { pending, userId } = challenge;
-      if (!matches || !(pending || userId) || challenge.codeExpiresAt <= Date.now()) {
-        throw wrongCode();
-      }
+      if (!matches || !(pending || userId)) throw wrongCode();
       if (!(await store.consume(challengeId))) throw wrongCode();
       if (!pending) {
         await db.user.update({ where: { id: userId }, data: { phoneVerifiedAt: new Date() } });
