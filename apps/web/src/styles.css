@@ -3,26 +3,80 @@
 @import '@fontsource/noto-sans-ethiopic/400.css';
 @import '@fontsource/noto-sans-ethiopic/600.css';
 
-/* SRS 9.1 design tokens. Use these names, not raw hex values. */
+/*
+ * Design tokens (SRS 9.1). Use these names, not raw values.
+ * Spacing is a 4px step scale: p-1 = 4px, p-2 = 8px, and so on.
+ */
 @theme {
+  /* Colour */
   --color-primary: #166534;
   --color-primary-hover: #14532d;
+  --color-primary-active: #0f3f22;
   --color-soft: #dcfce7;
   --color-canvas: #faf9f6;
   --color-surface: #ffffff;
+  --color-subtle: #f1f0eb;
   --color-ink: #172b25;
   --color-muted: #4b5f58;
   --color-line: #d9ded9;
+  --color-control: #6b7c75;
   --color-accent: #f3c98b;
   --color-danger: #9f1239;
-  --color-control: #6b7c75;
+  --color-danger-hover: #881337;
+  --color-danger-soft: #fff1f2;
+
+  /* Typography */
   --font-sans: 'Inter Variable', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.5rem;
+
+  /* Spacing */
+  --spacing: 0.25rem;
+
+  /* Borders */
+  --radius-control: 0.75rem;
   --radius-card: 1rem;
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgb(23 43 37 / 0.06);
+  --shadow-overlay: 0 12px 32px rgb(23 43 37 / 0.16);
+
+  /* Breakpoints: phone below md, tablet from md, desktop from lg. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  /* Motion */
+  --animate-enter: enter 160ms ease-out;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 @layer base {
+  html {
+    /* No sideways jump when a page or dialog gains or loses its scrollbar. */
+    scrollbar-gutter: stable;
+    /* Keeps focused controls clear of the sticky header and bottom bar (WCAG 2.4.11). */
+    scroll-padding-block: 5rem;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
+  }
+  button,
+  summary,
+  [role='menuitem'] {
+    cursor: pointer;
   }
   :focus-visible {
     @apply outline-primary outline-2 outline-offset-2;
