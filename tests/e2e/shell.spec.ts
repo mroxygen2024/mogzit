@@ -1,7 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow } from './a11y.js';
 
-const paths = ['/', '/register', '/explore', '/family', '/nanny', '/admin', '/admin/verification'];
+const paths = [
+  '/',
+  '/register',
+  '/explore',
+  '/how-it-works',
+  '/privacy',
+  '/family',
+  '/nanny',
+  '/admin',
+  '/admin/verification',
+];
 
 for (const path of paths) {
   test(`${path} is accessible and does not scroll sideways`, async ({ page }) => {
