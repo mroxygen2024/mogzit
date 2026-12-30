@@ -4,13 +4,13 @@ import { familyBookingRoutes, nannyBookingRoutes } from '../features/bookings/ro
 import { discoveryRoutes } from '../features/discovery/routes';
 import { familyRoutes } from '../features/family/routes';
 import { jobRoutes } from '../features/jobs/routes';
+import { landingRoutes } from '../features/landing/routes';
 import { nannyRoutes } from '../features/nanny/routes';
 import { ErrorState, PageSkeleton } from '../components/ui';
 import { AdminLayout } from '../layouts/admin-layout';
 import { FamilyLayout } from '../layouts/family-layout';
 import { NannyLayout } from '../layouts/nanny-layout';
 import { PublicLayout } from '../layouts/public-layout';
-import { Home } from './home';
 import { Placeholder } from './placeholder';
 
 // The component showcase exists only under the dev server.
@@ -37,7 +37,7 @@ export const routes: RouteObject[] = [
       {
         element: <PublicLayout />,
         children: [
-          { index: true, element: <Home /> },
+          ...landingRoutes,
           ...discoveryRoutes,
           ...authRoutes,
           ...devRoutes,
