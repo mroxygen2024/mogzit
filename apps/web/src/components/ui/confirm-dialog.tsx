@@ -39,7 +39,7 @@ export function ConfirmDialog({
     >
       <FormError>{error}</FormError>
       {/* Cancel comes first in the DOM so the browser focuses the safe choice. */}
-      <FormActions className="flex-col sm:flex-row">
+      <FormActions>
         <Button variant="secondary" disabled={loading} onClick={onCancel}>
           {t('action.cancel')}
         </Button>
