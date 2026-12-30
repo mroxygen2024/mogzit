@@ -11,6 +11,7 @@ export const navigation: Record<Audience, NavItem[]> = {
     { to: '/explore', label: 'nav.explore', icon: 'search' },
     { to: '/how-it-works', label: 'nav.how', icon: 'help' },
     { to: '/sign-in', label: 'nav.signIn', icon: 'signIn' },
+    { to: '/register', label: 'nav.register', icon: 'person' },
   ],
   family: [
     { to: '/family', label: 'nav.home', icon: 'home' },
