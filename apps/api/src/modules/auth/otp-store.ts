@@ -9,7 +9,7 @@ export interface OtpChallenge {
   version: number;
   /** An existing account that still has to verify its phone. */
   userId?: string;
-  /** Null when there is no account to create. Without userId the challenge can never succeed. */
+  /** Null for a known number that cannot complete a public registration. */
   pending: {
     role: 'family' | 'nanny';
     name: string;

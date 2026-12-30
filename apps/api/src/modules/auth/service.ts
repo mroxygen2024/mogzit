@@ -158,6 +158,7 @@ export function registrationService({
       }
       if (!(await store.consume(challengeId))) throw wrongCode();
       if (!pending) {
+        if (!userId) throw wrongCode();
         await db.user.update({ where: { id: userId }, data: { phoneVerifiedAt: new Date() } });
         return;
       }

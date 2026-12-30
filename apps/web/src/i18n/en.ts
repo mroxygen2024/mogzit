@@ -118,6 +118,7 @@ export const en = {
   'auth.resend': 'Send a new code',
   'auth.resendIn': 'Seconds until you can ask for a new code:',
   'auth.resent': 'A new code was requested.',
+  'auth.restart': 'Change details',
   'auth.resume': 'Enter the code you requested',
   'auth.done.title': 'Phone verified',
   'auth.done.body': 'Your account is ready. Sign-in and profile setup are not available yet.',
