@@ -8,7 +8,8 @@ export function registerAuthRoutes(router: Router, service: RegistrationService)
     res.status(202).json({ data, meta: {} });
   });
 
-  router.post('/auth/otp/send', async (req, res) => {
+  // SRS 7 names the route `send`; after registration every send is a resend.
+  router.post(['/auth/otp/resend', '/auth/otp/send'], async (req, res) => {
     const { challengeId } = otpSendSchema.parse(req.body);
     const data = await service.resend(challengeId, req.ip ?? '');
     res.status(202).json({ data, meta: {} });
