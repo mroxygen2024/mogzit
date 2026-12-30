@@ -24,12 +24,13 @@ const failure = (code: string, fieldErrors = {}) => ({
   error: { code, message: 'x', fieldErrors, requestId: 'r' },
 });
 
-async function fillDetails() {
+async function fillDetails(role = 'Find childcare') {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('radio', { name: 'Find childcare' }));
+  await user.click(screen.getByRole('radio', { name: role }));
   await user.type(screen.getByLabelText('Full name'), 'Synthetic Person');
   await user.type(screen.getByLabelText('Mobile number'), '0911000000');
   await user.type(screen.getByLabelText('Password'), 'synthetic passphrase');
+  await user.click(screen.getByRole('checkbox', { name: /I agree/ }));
   await user.click(screen.getByRole('button', { name: 'Send code' }));
   return user;
 }
@@ -48,6 +49,10 @@ describe('registration screen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
     expect(await screen.findByText('Choose one option.')).toBeInTheDocument();
     expect(screen.getByLabelText('Mobile number')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('checkbox', { name: /I agree/ })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -72,6 +77,21 @@ describe('registration screen', () => {
     expect(await screen.findByRole('heading', { name: 'Phone verified' })).toBeInTheDocument();
     expect(sessionStorage.getItem('mogzit.signup')).toBeNull();
   });
+
+  it.each(['Find childcare', 'Work as a nanny'])(
+    'submits the chosen role and consent: %s',
+    async (role) => {
+      const fetch = vi.fn().mockImplementation(() => reply(202, { data: challenge, meta: {} }));
+      vi.stubGlobal('fetch', fetch);
+      open();
+      await fillDetails(role);
+      await screen.findByLabelText('6-digit code');
+      expect(JSON.parse(fetch.mock.calls[0]![1].body)).toMatchObject({
+        role: role === 'Find childcare' ? 'family' : 'nanny',
+        acceptTerms: true,
+      });
+    },
+  );
 
   it('resumes the code step after a reload', () => {
     sessionStorage.setItem(

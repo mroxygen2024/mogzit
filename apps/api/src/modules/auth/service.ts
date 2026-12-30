@@ -1,5 +1,6 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
+  CONSENT_NOTICES,
   OTP_LENGTH,
   type OtpChallengeResponse,
   type OtpVerifyInput,
@@ -101,7 +102,14 @@ export function registrationService({
         phone: input.phone,
         phoneDigest,
         version: 1,
-        pending: existing ? null : { role: input.role, name: input.name, passwordHash },
+        pending: existing
+          ? null
+          : {
+              role: input.role,
+              name: input.name,
+              passwordHash,
+              consentedAt: new Date().toISOString(),
+            },
       });
     },
 
@@ -130,13 +138,22 @@ export function registrationService({
         throw wrongCode();
       }
       if (!(await store.consume(challengeId))) throw wrongCode();
+      const { consentedAt, ...account } = challenge.pending;
       try {
+        // One nested write: an account never exists without its consent records.
         await db.user.create({
           data: {
-            ...challenge.pending,
+            ...account,
             phoneDigest: challenge.phoneDigest,
             // encryptedPhone waits for managed encryption keys (roadmap F-02).
             phoneVerifiedAt: new Date(),
+            consent_userId: {
+              create: Object.entries(CONSENT_NOTICES).map(([purpose, noticeVersion]) => ({
+                purpose,
+                noticeVersion,
+                grantedAt: new Date(consentedAt),
+              })),
+            },
           },
         });
       } catch (error) {

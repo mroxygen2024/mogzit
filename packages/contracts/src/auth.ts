@@ -18,6 +18,8 @@ export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 export const SELF_SERVICE_ROLES = ['family', 'nanny'] as const;
 export const PASSWORD_MIN_LENGTH = 12;
 export const OTP_LENGTH = 6;
+/** Notice versions recorded with consent. Bump when the published text changes. */
+export const CONSENT_NOTICES = { terms: 'draft-1', privacy: 'draft-1' } as const;
 
 /** Ethiopian mobile numbers in local or international form, stored as +251XXXXXXXXX. */
 export const phoneSchema = z
@@ -35,6 +37,7 @@ export const registerSchema = z.strictObject({
     .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
     // bcrypt ignores everything after 72 bytes.
     .refine((v) => new TextEncoder().encode(v).length <= 72, 'Password is too long'),
+  acceptTerms: z.boolean().refine((v) => v, 'Accept the terms and privacy notice'),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

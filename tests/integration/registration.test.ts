@@ -10,6 +10,8 @@ if (!url) throw new Error('DATABASE_URL is required (disposable database)');
 const db = createDb(url);
 const name = `Synthetic ${randomUUID()}`;
 afterAll(async () => {
+  // Consent rows restrict deletion, so they go first.
+  await db.consent.deleteMany({ where: { user: { name } } });
   await db.user.deleteMany({ where: { name } });
   await db.$disconnect();
 });
@@ -17,7 +19,13 @@ afterAll(async () => {
 describe('registration', () => {
   it('creates one account when two sign-ups race for a number (AUTH-01)', async () => {
     const phone = `+2519${randomInt(10_000_000, 99_999_999)}`;
-    const input = { role: 'family' as const, name, phone, password: 'synthetic passphrase' };
+    const input = {
+      role: 'nanny' as const,
+      name,
+      phone,
+      password: 'synthetic passphrase',
+      acceptTerms: true,
+    };
     const signUp = async () => {
       const otp = mockOtpSender();
       // Separate stores so the per-number cooldown does not hide the database race.
@@ -37,6 +45,10 @@ describe('registration', () => {
     expect(results.find((r) => r.status === 'rejected')).toMatchObject({
       reason: { code: 'VALIDATION_FAILED' },
     });
-    expect(await db.user.count({ where: { name } })).toBe(1);
+    const users = await db.user.findMany({ where: { name }, include: { consent_userId: true } });
+    expect(users).toHaveLength(1);
+    expect(users[0]).toMatchObject({ role: 'nanny' });
+    expect(users[0]!.passwordHash).not.toContain(input.password);
+    expect(users[0]!.consent_userId.map((c) => c.purpose).sort()).toEqual(['privacy', 'terms']);
   });
 });
