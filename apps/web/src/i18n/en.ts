@@ -24,7 +24,72 @@ export const en = {
   'nav.reports': 'Reports',
   'nav.users': 'Users',
   'home.title': 'Childcare you can evaluate with confidence',
-  'home.cta': 'Find a caregiver',
+  'home.intro':
+    'Mogzit connects parents and guardians in Ethiopia with individual caregivers, so you can find, compare and agree on care with the facts in front of you.',
+  'home.cta.family': 'Find a Nanny',
+  'home.cta.nanny': 'Become a Nanny',
+  'home.status': 'Mogzit is still being built. Not every feature described here is available yet.',
+  'home.art':
+    'Illustration of a caregiver in a white dress with a woven border, reading with a young child.',
+  'home.how.title': 'How Mogzit works',
+  'home.how.intro': 'Separate accounts and clear steps for both sides.',
+  'home.how.family': 'For families',
+  'home.how.family.1.title': 'Create your account',
+  'home.how.family.1.body':
+    'Register with your name and mobile number, then confirm it with a code.',
+  'home.how.family.2.title': 'Find and compare',
+  'home.how.family.2.body': 'Look at experience, languages, rates and availability, or post a job.',
+  'home.how.family.3.title': 'Agree and book',
+  'home.how.family.3.body':
+    'Settle the schedule, duties, price and cancellation terms before you accept.',
+  'home.how.nanny': 'For caregivers',
+  'home.how.nanny.1.title': 'Create your account',
+  'home.how.nanny.1.body': 'Register as a nanny and confirm your mobile number with a code.',
+  'home.how.nanny.2.title': 'Build your profile',
+  'home.how.nanny.2.body': 'Describe your experience, skills, rates and when you can work.',
+  'home.how.nanny.3.title': 'Apply and agree',
+  'home.how.nanny.3.body': 'Answer job posts and accept only the terms that work for you.',
+  'home.trust.title': 'Trust and safety',
+  'home.trust.intro':
+    'These are the checks Mogzit is designed around. They are not live yet, so do not treat any account as verified today.',
+  'home.trust.fayda.title': 'Fayda identity check',
+  'home.trust.fayda.body':
+    'Identity is to be confirmed through Fayda, Ethiopia’s national ID, using an authorized connection and only with your consent.',
+  'home.trust.liveness.title': 'Liveness and face match',
+  'home.trust.liveness.body':
+    'A fresh camera check is meant to confirm that a real person is present and matches the identity on file.',
+  'home.trust.screening.title': 'Caregiver screening',
+  'home.trust.screening.body':
+    'Credentials and background are reviewed separately from identity. Passing one check does not mean passing the other.',
+  'home.trust.note':
+    'No check can guarantee safety. Meet in person, ask for references and trust your judgement.',
+  'home.benefits.title': 'Made for careful decisions',
+  'home.benefits.clear.title': 'Clear terms',
+  'home.benefits.clear.body': 'Price, schedule and duties are written down before anyone commits.',
+  'home.benefits.money.title': 'Your money stays yours',
+  'home.benefits.money.body':
+    'Families pay caregivers directly, outside Mogzit. We do not hold funds or take a commission.',
+  'home.benefits.privacy.title': 'Privacy by default',
+  'home.benefits.privacy.body':
+    'We aim to collect only what is needed and keep private household details off public pages.',
+  'home.benefits.phone.title': 'Built for your phone',
+  'home.benefits.phone.body': 'Works in the browser on small screens, with no app store needed.',
+  'home.faq.title': 'Common questions',
+  'home.faq.who.q': 'Who can join Mogzit?',
+  'home.faq.who.a':
+    'Adult parents or guardians, and adult individual caregivers. Each account is either family or nanny.',
+  'home.faq.agency.q': 'Is Mogzit a childcare agency?',
+  'home.faq.agency.a':
+    'No. Mogzit does not employ caregivers. Families and caregivers make their own agreement.',
+  'home.faq.pay.q': 'How do payments work?',
+  'home.faq.pay.a':
+    'You pay the caregiver directly. Mogzit is designed to record the payment and the caregiver’s acknowledgement, never to move money.',
+  'home.faq.verified.q': 'Are caregivers verified?',
+  'home.faq.verified.a':
+    'Not yet. Identity checks and caregiver screening are planned and are not available at this stage.',
+  'home.faq.license.q': 'Do I need a business license?',
+  'home.faq.license.a':
+    'No. Individuals are not asked for a business license or company registration.',
   'auth.signup.title': 'Create your account',
   'auth.signup.step1': 'Step 1 of 2: your details',
   'auth.signup.step2': 'Step 2 of 2: verify your phone',
