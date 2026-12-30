@@ -1,14 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow } from './a11y.js';
+import { json, signedOut } from './session.js';
 
 const collectErrors = (page: Page) => {
   const errors: string[] = [];
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  page.on('console', (message) => {
+    // Browsers log the sign-in screen's expected "nobody is signed in" answer.
+    const expected = message.location().url.endsWith('/auth/refresh');
+    if (message.type() === 'error' && !expected) errors.push(message.text());
+  });
   page.on('pageerror', (error) => errors.push(error.message));
   return errors;
 };
 
 test('calls to action and footer links lead to real pages', async ({ page }) => {
+  await page.route('**/api/v1/auth/refresh', (route) => json(route, 401, signedOut));
   const errors = collectErrors(page);
   await page.goto('/');
   const hrefs = await page
