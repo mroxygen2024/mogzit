@@ -50,6 +50,7 @@ export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
 
 export interface OtpChallengeResponse {
   challengeId: string;
+  maskedPhone: string;
   expiresInSeconds: number;
   resendAfterSeconds: number;
 }

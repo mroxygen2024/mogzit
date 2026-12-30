@@ -30,6 +30,9 @@ export interface RegistrationDeps {
   passwordCost?: number;
 }
 
+/** Enough to recognize your own number, not enough to learn someone else's. */
+const maskPhone = (phone: string) => `${phone.slice(0, 4)} ••• ••• ${phone.slice(-3)}`;
+
 const expired = () => new AppError('NOT_FOUND', 'This sign-up has expired. Start again.');
 const wrongCode = () =>
   new AppError('VALIDATION_FAILED', 'Check the highlighted fields', {
@@ -81,10 +84,11 @@ export function registrationService({
       // Not awaited: provider latency or failure must not reveal whether an account exists.
       void otp
         .send({ phone: challenge.phone, code })
-        .catch(() => logger.warn('otp delivery failed'));
+        .catch((error: Error) => logger.warn({ reason: error.message }, 'otp delivery failed'));
     }
     return {
       challengeId,
+      maskedPhone: maskPhone(challenge.phone),
       expiresInSeconds: OTP_POLICY.codeTtlSeconds,
       resendAfterSeconds: OTP_POLICY.resendAfterSeconds,
     };
