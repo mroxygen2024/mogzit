@@ -41,6 +41,9 @@ export const routes: RouteObject[] = [
           ...discoveryRoutes,
           ...authRoutes,
           ...devRoutes,
+          // Legal text is pending; the pages exist so the footer never links nowhere.
+          { path: 'privacy', element: <Placeholder title="footer.privacy" /> },
+          { path: 'terms', element: <Placeholder title="footer.terms" /> },
           { path: '*', element: <Placeholder title="page.notFound" /> },
         ],
       },
