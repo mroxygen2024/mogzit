@@ -6,12 +6,13 @@ import {
   type RegisterInput,
 } from '@mogzit/contracts';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Button, TextField } from '../../components/ui';
+import { Button, Checkbox, Form, FormError, RadioGroup, TextField } from '../../components/ui';
 import { useT, type MessageKey } from '../../i18n';
 import { api, ApiError } from '../../lib/api';
 import { errorKey } from './error-message';
+import { loadDraft, saveDraft } from './signup-draft';
 
 const FIELDS = ['role', 'name', 'phone', 'password'] as const;
 
@@ -21,8 +22,14 @@ export function DetailsStep({ onSent }: { onSent: (challenge: OtpChallengeRespon
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
-  } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
+  } = useForm<RegisterInput>({
+    resolver: zodResolver(registerSchema),
+    mode: 'onTouched',
+    defaultValues: loadDraft(),
+  });
+  useEffect(() => () => saveDraft(getValues()), [getValues]);
   const submit = useMutation({
     mutationFn: (input: RegisterInput) =>
       api<OtpChallengeResponse>('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
@@ -35,31 +42,17 @@ export function DetailsStep({ onSent }: { onSent: (challenge: OtpChallengeRespon
   const hasRejectedField = FIELDS.some((field) => rejected[field]);
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={handleSubmit((input) => submit.mutate(input))}
-    >
-      <fieldset
-        className="flex flex-col gap-2"
-        aria-describedby={message('role') ? 'role-error' : undefined}
-      >
-        <legend className="mb-2 font-medium">{t('auth.role.legend')}</legend>
-        {SELF_SERVICE_ROLES.map((role) => (
-          <label
-            key={role}
-            className="border-control bg-surface has-checked:border-primary has-checked:bg-soft flex min-h-11 items-center gap-3 rounded-xl border px-3"
-          >
-            <input type="radio" value={role} className="size-5" {...register('role')} />
-            {t(`auth.role.${role}`)}
-          </label>
-        ))}
-        {message('role') && (
-          <p id="role-error" className="text-danger text-sm">
-            {message('role')}
-          </p>
-        )}
-      </fieldset>
+    <Form onSubmit={handleSubmit((input) => submit.mutate(input))}>
+      <RadioGroup
+        legend={t('auth.role.legend')}
+        options={SELF_SERVICE_ROLES.map((role) => ({
+          value: role,
+          label: t(`auth.role.${role}`),
+          description: t(`auth.role.${role}.description`),
+        }))}
+        error={message('role')}
+        {...register('role')}
+      />
       <TextField
         label={t('auth.name.label')}
         autoComplete="name"
@@ -82,23 +75,17 @@ export function DetailsStep({ onSent }: { onSent: (challenge: OtpChallengeRespon
         error={message('password')}
         {...register('password')}
       />
-      <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={showPassword}
-          onChange={(event) => setShowPassword(event.target.checked)}
-        />
-        {t('auth.password.show')}
-      </label>
-      {submit.isError && !hasRejectedField && (
-        <p role="alert" className="text-danger">
-          {t(errorKey(submit.error))}
-        </p>
-      )}
+      <Checkbox
+        label={t('auth.password.show')}
+        checked={showPassword}
+        onChange={(event) => setShowPassword(event.target.checked)}
+      />
+      <FormError>
+        {submit.isError && !hasRejectedField ? t(errorKey(submit.error)) : null}
+      </FormError>
       <Button type="submit" loading={submit.isPending}>
         {t('auth.continue')}
       </Button>
-    </form>
+    </Form>
   );
 }
