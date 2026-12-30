@@ -55,5 +55,8 @@ export const en = {
   'state.error': 'Something went wrong.',
   'state.offline': 'You are offline. Nothing will be submitted until you reconnect.',
   'action.retry': 'Try again',
+  'action.cancel': 'Cancel',
+  'action.close': 'Close',
+  'action.dismiss': 'Dismiss',
 };
 export type MessageKey = keyof typeof en;
