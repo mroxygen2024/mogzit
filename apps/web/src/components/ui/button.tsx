@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 import { buttonClasses, type ButtonVariant } from './button-classes';
+import { Spinner } from './spinner';
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface Props extends ComponentProps<'button'> {
   variant?: ButtonVariant;
   /** Disables the button to prevent duplicate submissions. */
   loading?: boolean;
@@ -17,13 +18,15 @@ export function Button({ variant, loading, disabled, className, children, ...pro
       aria-busy={loading || undefined}
       className={cn(buttonClasses(variant), className)}
     >
+      {/* The label keeps its space while loading, so the button does not change size. */}
+      <span className={cn('inline-flex items-center gap-2', loading && 'opacity-0')}>
+        {children}
+      </span>
       {loading && (
-        <span
-          aria-hidden="true"
-          className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-        />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner />
+        </span>
       )}
-      {children}
     </button>
   );
 }

@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 const tones = {
   success: ['bg-soft text-primary', '✓'],
   pending: ['bg-accent text-ink', '…'],
-  danger: ['bg-white text-danger border border-danger', '!'],
-  neutral: ['bg-white text-muted border border-line', '•'],
+  danger: ['bg-surface text-danger border border-danger', '!'],
+  neutral: ['bg-surface text-muted border border-line', '•'],
 } as const;
 
 /** Status is always conveyed by text and a symbol, never colour alone. */
