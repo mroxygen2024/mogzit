@@ -26,7 +26,7 @@ async function signIn() {
   });
   const familyId = randomUUID();
   const first = next();
-  await repository.create(first);
+  await repository.create(first, 'synthetic-hash');
   const stored = (await repository.findByHash(first.refreshTokenHash))!;
   return { userId: user.id, familyId, stored, next };
 }
@@ -57,5 +57,27 @@ describe('sessions (AUTH-03)', () => {
     expect(await repository.isLive(a.userId, a.familyId)).toBe(false);
     expect(await repository.isLive(b.userId, b.familyId)).toBe(true);
     expect(await repository.rotate(a.stored, a.next())).toBe(false);
+  });
+
+  it('replaces a password once and revokes every session (AUTH-04)', async () => {
+    const { userId, familyId, stored, next } = await signIn();
+    const results = await Promise.all([
+      repository.resetPassword(userId, 'synthetic-hash', 'first-hash'),
+      repository.resetPassword(userId, 'synthetic-hash', 'second-hash'),
+    ]);
+    expect(results.sort()).toEqual([false, true]);
+    expect(await repository.isLive(userId, familyId)).toBe(false);
+    expect(await repository.rotate(stored, next())).toBe(false);
+    // A sign-in that checked the old password gets no session.
+    expect(await repository.create(next(), 'synthetic-hash')).toBe(false);
+  });
+
+  it('leaves no session from the old password when sign-in races a reset', async () => {
+    const { userId, next } = await signIn();
+    await Promise.all([
+      repository.create(next(), 'synthetic-hash'),
+      repository.resetPassword(userId, 'synthetic-hash', 'new-hash'),
+    ]);
+    expect(await db.session.count({ where: { userId, revokedAt: null } })).toBe(0);
   });
 });

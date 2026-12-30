@@ -403,8 +403,10 @@ Base `/api/v1`; JSON except multipart or signed uploads. Standard response `{dat
 | POST /auth/login | Guest | Create session |
 | POST /auth/refresh | Session | Rotate session |
 | POST /auth/logout | User | Revoke session |
-| POST /auth/password/forgot | Guest | Start recovery |
-| POST /auth/password/reset | Guest | Complete recovery |
+| POST /auth/password/forgot | Guest | Start recovery; sends a recovery code on WhatsApp |
+| POST /auth/password/resend | Guest | Replace and resend the recovery code after the cooldown |
+| POST /auth/password/verify | Guest | Trade the recovery code for a 10-minute single-use reset token |
+| POST /auth/password/reset | Guest | Set the new password and revoke all sessions |
 | GET /me | User | Own account and capability flags |
 | PATCH /me/profile | User | Own basic profile |
 | PATCH /me/nanny-profile | Nanny | Caregiver profile |
