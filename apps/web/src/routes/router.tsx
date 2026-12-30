@@ -13,6 +13,20 @@ import { PublicLayout } from '../layouts/public-layout';
 import { Home } from './home';
 import { Placeholder } from './placeholder';
 
+// The component showcase exists only under the dev server.
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'dev/components',
+        hydrateFallbackElement: <PageSkeleton />,
+        lazy: async () => {
+          const { Showcase } = await import('../dev/showcase');
+          return { Component: Showcase };
+        },
+      },
+    ]
+  : [];
+
 // Role guards arrive with the auth feature; the API remains the authority on access.
 export const routes: RouteObject[] = [
   {
@@ -26,6 +40,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <Home /> },
           ...discoveryRoutes,
           ...authRoutes,
+          ...devRoutes,
           { path: '*', element: <Placeholder title="page.notFound" /> },
         ],
       },
