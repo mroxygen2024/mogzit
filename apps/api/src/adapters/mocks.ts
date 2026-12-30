@@ -32,12 +32,18 @@ export const mockPaymentVerifier: PaymentVerifier = {
   },
 };
 
-/** Keeps codes in memory for tests and never logs them. */
-export function mockOtpSender(): OtpSender & { lastCode(phone: string): string | undefined } {
+/**
+ * Keeps codes in memory. `reveal` is for local development only, where there is no other way
+ * to read a code; createAdapters passes it in no other environment.
+ */
+export function mockOtpSender(
+  reveal?: (input: { phone: string; code: string }) => void,
+): OtpSender & { lastCode(phone: string): string | undefined } {
   const sent = new Map<string, string>();
   return {
     async send({ phone, code }) {
       sent.set(phone, code);
+      reveal?.({ phone, code });
     },
     lastCode: (phone) => sent.get(phone),
   };

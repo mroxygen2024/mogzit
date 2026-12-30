@@ -151,6 +151,22 @@ describe('OTP (AUTH-02)', () => {
     return { ...context, challengeId, code: context.otp.lastCode(phone)! };
   };
 
+  it('never returns the code and masks the number', async () => {
+    const { post, otp } = setup();
+    const { body } = await post('register', form).expect(202);
+    expect(body.data.maskedPhone).toBe('+251 ••• ••• 000');
+    expect(JSON.stringify(body)).not.toContain(otp.lastCode(phone));
+  });
+
+  it('resends on the resend route', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { post, send, challengeId } = await start();
+    await post('otp/resend', { challengeId }).expect(429);
+    later(OTP_POLICY.resendAfterSeconds + 1);
+    await post('otp/resend', { challengeId }).expect(202);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it('is single use', async () => {
     const { post, challengeId, code } = await start();
     await post('otp/verify', { challengeId, code }).expect(200);

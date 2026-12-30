@@ -47,7 +47,7 @@ describe('registration', () => {
     });
     const users = await db.user.findMany({ where: { name }, include: { consent_userId: true } });
     expect(users).toHaveLength(1);
-    expect(users[0]).toMatchObject({ role: 'nanny' });
+    expect(users[0]).toMatchObject({ role: 'nanny', phoneVerifiedAt: expect.any(Date) });
     expect(users[0]!.passwordHash).not.toContain(input.password);
     expect(users[0]!.consent_userId.map((c) => c.purpose).sort()).toEqual(['privacy', 'terms']);
   });

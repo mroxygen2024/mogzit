@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow } from './a11y.js';
+import { signedInFor } from './session.js';
+
+test.beforeEach(({ page }) => signedInFor(page));
 
 const paths = [
   '/',
@@ -16,6 +19,7 @@ const paths = [
 for (const path of paths) {
   test(`${path} is accessible and does not scroll sideways`, async ({ page }) => {
     await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expectAccessible(page);
     await expectNoHorizontalOverflow(page);

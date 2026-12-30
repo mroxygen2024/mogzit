@@ -1,15 +1,17 @@
 import type { OtpChallengeResponse } from '@mogzit/contracts';
 
-// Lets a reload resume at the code step. Holds only an opaque ID: no phone or password.
+// Lets a reload resume at the code step. Holds no full phone number or password.
 const KEY = 'mogzit.signup';
 
 export interface PendingSignup {
   challengeId: string;
+  maskedPhone: string;
   resendAt: number;
 }
 
 export const toPending = (challenge: OtpChallengeResponse): PendingSignup => ({
   challengeId: challenge.challengeId,
+  maskedPhone: challenge.maskedPhone,
   resendAt: Date.now() + challenge.resendAfterSeconds * 1000,
 });
 

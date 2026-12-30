@@ -43,7 +43,7 @@ By the approved capstone deadline, demonstrate a complete synthetic-data journey
 | Fayda | Authorized relying-party access, permitted claims, consent and identity reference availability | Explicitly labeled synthetic provider |
 | Liveness and face matching | Authorized provider, supported devices, thresholds, privacy and error rates | Synthetic outcomes and contract tests |
 | Payment verification | Permission to verify direct person-to-person transactions, recipient and amount visibility | Mock verifier plus manual evidence workflow |
-| OTP | Provider access, cost, delivery reliability | Development-only test adapter |
+| OTP | WhatsApp Business Cloud API access, approved authentication template, cost, delivery reliability | Development-only mock adapter |
 | Legal and safeguarding | Applicable Ethiopian privacy, biometric, childcare, labor and reporting obligations | No real child data or live bookings until reviewed |
 
 Never claim a live integration works until its contract and authorization are confirmed. Mock results must not produce real-world verification badges. Production must fail closed if a required verification provider is unavailable.
@@ -55,7 +55,7 @@ Priority: M = must for capstone baseline unless explicitly marked production gat
 | ID | Priority | Requirement / acceptance condition |
 |---|---|---|
 | AUTH-01 | M | Register as family or nanny with name, unique normalized phone/email and password; reject public admin registration and role changes. |
-| AUTH-02 | M | Send and verify expiring single-use phone OTP; throttle attempts and resend; do not disclose account existence. |
+| AUTH-02 | M | Verify the phone with a six-digit OTP delivered only through the WhatsApp Business Cloud API using an approved authentication template (no SMS, email or Telegram delivery for now). Store a keyed hash; expire after 5 minutes; single use; 60-second resend cooldown; limit attempts, sends per number and requests per IP; never return or log codes outside the development mock; do not disclose account existence. Persist the verification time. |
 | AUTH-03 | M | Login, logout, rotate refresh tokens and revoke sessions; reject expired/reused tokens. |
 | AUTH-04 | M | Password recovery using verified channel; revoke sessions after reset. |
 | AUTH-05 | M | Enforce adult eligibility before transactional access; suspend access when account is disabled. |
@@ -397,7 +397,8 @@ Base `/api/v1`; JSON except multipart or signed uploads. Standard response `{dat
 | Method and route | Actor | Purpose |
 |---|---|---|
 | POST /auth/register | Guest | Register family/nanny |
-| POST /auth/otp/send | Guest/user | Send bounded OTP challenge |
+| POST /auth/otp/send | Guest/user | Send bounded OTP challenge (registration issues the first one) |
+| POST /auth/otp/resend | Guest/user | Replace and resend the code after the cooldown |
 | POST /auth/otp/verify | Guest/user | Verify challenge |
 | POST /auth/login | Guest | Create session |
 | POST /auth/refresh | Session | Rotate session |
@@ -632,7 +633,7 @@ PII_KEY_REFERENCE=REPLACE_IN_LOCAL_ENV
 IDENTITY_PROVIDER=mock
 LIVENESS_PROVIDER=mock
 PAYMENT_VERIFIER=mock
-OTP_PROVIDER=mock
+OTP_PROVIDER=mock # or whatsapp, with WHATSAPP_* credentials
 STORAGE_DRIVER=local_private
 ```
 

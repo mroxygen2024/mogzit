@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { RequireRole } from '../features/auth';
 import { authRoutes } from '../features/auth/routes';
 import { familyBookingRoutes, nannyBookingRoutes } from '../features/bookings/routes';
 import { discoveryRoutes } from '../features/discovery/routes';
@@ -27,7 +28,7 @@ const devRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-// Role guards arrive with the auth feature; the API remains the authority on access.
+// The guards only choose what to show; the API remains the authority on access.
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -49,23 +50,38 @@ export const routes: RouteObject[] = [
       },
       {
         element: <FamilyLayout />,
-        children: [...familyRoutes, ...familyBookingRoutes],
+        children: [
+          {
+            element: <RequireRole allow="family" />,
+            children: [...familyRoutes, ...familyBookingRoutes],
+          },
+        ],
       },
       {
         element: <NannyLayout />,
-        children: [...nannyRoutes, ...jobRoutes, ...nannyBookingRoutes],
+        children: [
+          {
+            element: <RequireRole allow="nanny" />,
+            children: [...nannyRoutes, ...jobRoutes, ...nannyBookingRoutes],
+          },
+        ],
       },
       {
         // Admin code is lazy-loaded to keep the public bundle small (NFR-04).
         element: <AdminLayout />,
         children: [
           {
-            path: 'admin/*',
-            hydrateFallbackElement: <PageSkeleton />,
-            lazy: async () => {
-              const { AdminArea } = await import('../features/admin/area');
-              return { Component: AdminArea };
-            },
+            element: <RequireRole allow="admin" />,
+            children: [
+              {
+                path: 'admin/*',
+                hydrateFallbackElement: <PageSkeleton />,
+                lazy: async () => {
+                  const { AdminArea } = await import('../features/admin/area');
+                  return { Component: AdminArea };
+                },
+              },
+            ],
           },
         ],
       },
