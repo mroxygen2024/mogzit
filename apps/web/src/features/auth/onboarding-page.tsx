@@ -2,7 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { buttonClasses } from '../../components/ui';
 import { useT } from '../../i18n';
 
-// First onboarding screen. Profile basics (SRS 9.3) and sign-in (AUTH-03) are not built yet.
+// First onboarding screen. Profile basics (SRS 9.3) are not built yet.
 export function OnboardingPage() {
   const t = useT();
   const { state } = useLocation();

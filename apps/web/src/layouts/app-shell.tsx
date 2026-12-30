@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Outlet } from 'react-router';
 import { OfflineBanner } from '../components/offline-banner';
+import { AccountMenu } from '../features/auth';
 import { useT, type MessageKey } from '../i18n';
 import { cn } from '../lib/cn';
 import { env } from '../lib/env';
@@ -55,6 +56,7 @@ export function AppShell({ audience, placement, areaLabel, wide, footer }: Props
             )}
           </div>
           {placement === 'header' && <MainNav items={items} placement="header" />}
+          {audience !== 'guest' && <AccountMenu />}
         </div>
       </header>
       <div className="flex flex-1">

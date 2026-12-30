@@ -1,10 +1,33 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../components/ui';
+import { resetSession } from '../features/auth';
 import { routes } from './router';
 
-const open = (path: string) =>
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+// Protected areas are opened as the role that owns them.
+const open = (path: string) => {
+  const role = path.split('/')[1];
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      data: { accessToken: 't', user: { id: 'u', name: 'Synthetic Person', role } },
+      meta: {},
+    }),
+  );
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ToastProvider>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetSession();
+});
 
 describe('router', () => {
   it.each([
