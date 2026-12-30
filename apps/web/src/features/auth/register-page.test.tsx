@@ -17,6 +17,7 @@ const reply = (status: number, body: object) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 const challenge = {
   challengeId: '00000000-0000-4000-8000-000000000000',
+  maskedPhone: '+251 ••• ••• 000',
   expiresInSeconds: 300,
   resendAfterSeconds: 60,
 };
@@ -72,7 +73,7 @@ describe('registration screen', () => {
     expect(screen.getByRole('button', { name: 'Send a new code' })).toBeDisabled();
     await user.type(code, '123456');
     await user.click(screen.getByRole('button', { name: 'Verify phone' }));
-    expect(await screen.findByText('That code is wrong or has expired.')).toBeInTheDocument();
+    expect(await screen.findByText(/That code is wrong or has expired/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Verify phone' }));
     expect(await screen.findByRole('heading', { name: 'Phone verified' })).toBeInTheDocument();
     expect(sessionStorage.getItem('mogzit.signup')).toBeNull();
@@ -93,11 +94,45 @@ describe('registration screen', () => {
     },
   );
 
+  it('shows the masked number and accepts a pasted code', async () => {
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(() => reply(200, { data: { verified: true }, meta: {} }));
+    vi.stubGlobal('fetch', fetch);
+    sessionStorage.setItem('mogzit.signup', JSON.stringify({ ...challenge, resendAt: 0 }));
+    open('/register/verify');
+    expect(screen.getByText('We sent a verification code to your WhatsApp.')).toBeInTheDocument();
+    expect(screen.getByText(challenge.maskedPhone)).toBeInTheDocument();
+    const code = screen.getByLabelText('6-digit code');
+    expect(code).toHaveAttribute('inputmode', 'numeric');
+    expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+    const user = userEvent.setup();
+    await user.click(code);
+    await user.paste('123-456');
+    expect(code).toHaveValue('123456');
+    await user.click(screen.getByRole('button', { name: 'Verify phone' }));
+    expect(await screen.findByRole('heading', { name: 'Phone verified' })).toBeInTheDocument();
+    expect(JSON.parse(fetch.mock.calls[0]![1].body)).toMatchObject({ code: '123456' });
+  });
+
+  it('requests a new code once the cooldown has passed', async () => {
+    const fetch = vi.fn().mockImplementation(() => reply(202, { data: challenge, meta: {} }));
+    vi.stubGlobal('fetch', fetch);
+    sessionStorage.setItem('mogzit.signup', JSON.stringify({ ...challenge, resendAt: 0 }));
+    open('/register/verify');
+    await userEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
+    expect(await screen.findByText('A new code was requested.')).toBeInTheDocument();
+    expect(fetch.mock.calls[0]![0]).toMatch(/\/auth\/otp\/resend$/);
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeDisabled();
+  });
+
+  it('does not claim a verified phone on a direct visit to onboarding', async () => {
+    open('/onboarding');
+    expect(await screen.findByLabelText('Mobile number')).toBeInTheDocument();
+  });
+
   it('resumes the code step after a reload', () => {
-    sessionStorage.setItem(
-      'mogzit.signup',
-      JSON.stringify({ challengeId: challenge.challengeId, resendAt: 0 }),
-    );
+    sessionStorage.setItem('mogzit.signup', JSON.stringify({ ...challenge, resendAt: 0 }));
     open('/register/verify');
     expect(screen.getByLabelText('6-digit code')).toBeInTheDocument();
   });
@@ -114,7 +149,7 @@ describe('registration screen', () => {
     );
     open();
     const user = await fillDetails();
-    await user.click(await screen.findByRole('button', { name: 'Change details' }));
+    await user.click(await screen.findByRole('button', { name: 'Change number' }));
     expect(screen.getByRole('radio', { name: 'Find childcare' })).toBeChecked();
     expect(screen.getByLabelText('Mobile number')).toHaveValue('0911000000');
     expect(JSON.stringify(sessionStorage)).not.toMatch(/911|passphrase/);

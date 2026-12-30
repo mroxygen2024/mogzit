@@ -13,6 +13,7 @@ test('registers and reaches phone verification (AUTH-01)', async ({ page }) => {
       json: {
         data: {
           challengeId: '00000000-0000-4000-8000-000000000000',
+          maskedPhone: '+251 ••• ••• 000',
           expiresInSeconds: 300,
           resendAfterSeconds: 60,
         },
@@ -40,6 +41,22 @@ test('registers and reaches phone verification (AUTH-01)', async ({ page }) => {
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page).toHaveURL(/\/register\/verify$/);
   await expect(page.getByLabel('6-digit code')).toBeFocused();
+  await expect(page.getByText('We sent a verification code to your WhatsApp.')).toBeVisible();
   await expectAccessible(page);
   await expectNoHorizontalOverflow(page);
+
+  await page.route('**/api/v1/auth/otp/verify', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': new URL(page.url()).origin,
+        'access-control-allow-credentials': 'true',
+      },
+      json: { data: { verified: true }, meta: {} },
+    }),
+  );
+  await page.getByLabel('6-digit code').fill('123456');
+  await page.getByRole('button', { name: 'Verify phone' }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expectAccessible(page);
 });
