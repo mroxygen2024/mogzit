@@ -2,6 +2,9 @@ export const en = {
   'app.name': 'Mogzit',
   'app.skip': 'Skip to content',
   'app.demo': 'Demo environment: verification and payment results are synthetic.',
+  'area.family': 'Family',
+  'area.nanny': 'Nanny',
+  'area.admin': 'Admin',
   'nav.main': 'Main',
   'nav.home': 'Home',
   'nav.explore': 'Explore',
@@ -55,5 +58,8 @@ export const en = {
   'state.error': 'Something went wrong.',
   'state.offline': 'You are offline. Nothing will be submitted until you reconnect.',
   'action.retry': 'Try again',
+  'action.cancel': 'Cancel',
+  'action.close': 'Close',
+  'action.dismiss': 'Dismiss',
 };
 export type MessageKey = keyof typeof en;

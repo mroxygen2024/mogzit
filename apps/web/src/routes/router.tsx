@@ -5,41 +5,60 @@ import { discoveryRoutes } from '../features/discovery/routes';
 import { familyRoutes } from '../features/family/routes';
 import { jobRoutes } from '../features/jobs/routes';
 import { nannyRoutes } from '../features/nanny/routes';
-import { AppLayout } from '../layouts/app-layout';
-import { ErrorState, Skeleton } from '../components/ui';
+import { ErrorState, PageSkeleton } from '../components/ui';
+import { AdminLayout } from '../layouts/admin-layout';
+import { FamilyLayout } from '../layouts/family-layout';
+import { NannyLayout } from '../layouts/nanny-layout';
+import { PublicLayout } from '../layouts/public-layout';
 import { Home } from './home';
 import { Placeholder } from './placeholder';
+
+// The component showcase exists only under the dev server.
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'dev/components',
+        hydrateFallbackElement: <PageSkeleton />,
+        lazy: async () => {
+          const { Showcase } = await import('../dev/showcase');
+          return { Component: Showcase };
+        },
+      },
+    ]
+  : [];
 
 // Role guards arrive with the auth feature; the API remains the authority on access.
 export const routes: RouteObject[] = [
   {
     path: '/',
     errorElement: <ErrorState />,
-    hydrateFallbackElement: <Skeleton />,
+    hydrateFallbackElement: <PageSkeleton />,
     children: [
       {
-        element: <AppLayout audience="guest" />,
+        element: <PublicLayout />,
         children: [
           { index: true, element: <Home /> },
           ...discoveryRoutes,
           ...authRoutes,
+          ...devRoutes,
           { path: '*', element: <Placeholder title="page.notFound" /> },
         ],
       },
       {
-        element: <AppLayout audience="family" />,
+        element: <FamilyLayout />,
         children: [...familyRoutes, ...familyBookingRoutes],
       },
       {
-        element: <AppLayout audience="nanny" />,
+        element: <NannyLayout />,
         children: [...nannyRoutes, ...jobRoutes, ...nannyBookingRoutes],
       },
       {
         // Admin code is lazy-loaded to keep the public bundle small (NFR-04).
-        element: <AppLayout audience="admin" />,
+        element: <AdminLayout />,
         children: [
           {
             path: 'admin/*',
+            hydrateFallbackElement: <PageSkeleton />,
             lazy: async () => {
               const { AdminArea } = await import('../features/admin/area');
               return { Component: AdminArea };

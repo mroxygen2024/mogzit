@@ -23,6 +23,9 @@ pnpm --filter @mogzit/api dev:worker
 Without Docker, first create the role and database named in `DATABASE_URL` and start Redis.
 The role needs `CREATEDB` for `pnpm db:migrate`, not for `pnpm db:deploy`.
 
+With the dev server running, http://localhost:5173/dev/components shows every shared component.
+The page is not part of production builds.
+
 Check that the API is up:
 
 ```sh
