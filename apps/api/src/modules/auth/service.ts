@@ -80,7 +80,7 @@ export function registrationService({
       },
       OTP_POLICY.challengeTtlSeconds,
     );
-    if (challenge.pending) {
+    if (challenge.pending || challenge.userId) {
       // Not awaited: provider latency or failure must not reveal whether an account exists.
       void otp
         .send({ phone: challenge.phone, code })
@@ -95,6 +95,20 @@ export function registrationService({
   }
 
   return {
+    /** Sign-in found an account whose phone was never verified (AUTH-02). */
+    async verifyExisting({
+      userId,
+      phone,
+      phoneDigest,
+    }: {
+      userId: string;
+      phone: string;
+      phoneDigest: string;
+    }) {
+      await limitSend(phoneDigest);
+      return issue(randomUUID(), { phone, phoneDigest, userId, version: 1, pending: null });
+    },
+
     async register(input: RegisterInput, ip: string) {
       await limitIp('register', ip);
       const phoneDigest = digest(input.phone);
@@ -138,11 +152,16 @@ export function registrationService({
         Buffer.from(challenge.codeHash, 'hex'),
         Buffer.from(digest(`${challengeId}:${code}`), 'hex'),
       );
-      if (!matches || !challenge.pending || challenge.codeExpiresAt <= Date.now()) {
+      const { pending, userId } = challenge;
+      if (!matches || !(pending || userId) || challenge.codeExpiresAt <= Date.now()) {
         throw wrongCode();
       }
       if (!(await store.consume(challengeId))) throw wrongCode();
-      const { consentedAt, ...account } = challenge.pending;
+      if (!pending) {
+        await db.user.update({ where: { id: userId }, data: { phoneVerifiedAt: new Date() } });
+        return;
+      }
+      const { consentedAt, ...account } = pending;
       try {
         // One nested write: an account never exists without its consent records.
         await db.user.create({
