@@ -54,3 +54,32 @@ export interface OtpChallengeResponse {
   expiresInSeconds: number;
   resendAfterSeconds: number;
 }
+
+// Sign-in and sessions (AUTH-03).
+export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+/** Absolute session lifetime: rotating a refresh token does not extend it. */
+export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+export const loginSchema = z.strictObject({
+  phone: phoneSchema,
+  // Only bounded here: password rules apply when a password is set.
+  password: z.string().min(1, 'Enter your password').max(200, 'Password is too long'),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  role: UserRole;
+}
+
+/** The refresh token is never part of a body: it travels in an HttpOnly cookie. */
+export interface SessionResponse {
+  accessToken: string;
+  expiresInSeconds: number;
+  user: SessionUser;
+}
+
+export type LoginResponse =
+  | ({ status: 'authenticated' } & SessionResponse)
+  | { status: 'verification_required'; challenge: OtpChallengeResponse };
