@@ -1,32 +1,34 @@
 import type { MessageKey } from '../i18n';
+import type { IconName } from './icons';
 
 export type Audience = 'guest' | 'family' | 'nanny' | 'admin';
-type Item = { to: string; label: MessageKey };
+export type NavItem = { to: string; label: MessageKey; icon: IconName };
 
-export const navigation: Record<Audience, Item[]> = {
+/** The first item of each list is the area's home. */
+export const navigation: Record<Audience, NavItem[]> = {
   guest: [
-    { to: '/', label: 'nav.home' },
-    { to: '/explore', label: 'nav.explore' },
-    { to: '/how-it-works', label: 'nav.how' },
-    { to: '/sign-in', label: 'nav.signIn' },
+    { to: '/', label: 'nav.home', icon: 'home' },
+    { to: '/explore', label: 'nav.explore', icon: 'search' },
+    { to: '/how-it-works', label: 'nav.how', icon: 'help' },
+    { to: '/sign-in', label: 'nav.signIn', icon: 'signIn' },
   ],
   family: [
-    { to: '/family', label: 'nav.home' },
-    { to: '/family/explore', label: 'nav.explore' },
-    { to: '/family/bookings', label: 'nav.bookings' },
-    { to: '/family/profile', label: 'nav.profile' },
+    { to: '/family', label: 'nav.home', icon: 'home' },
+    { to: '/family/explore', label: 'nav.explore', icon: 'search' },
+    { to: '/family/bookings', label: 'nav.bookings', icon: 'calendar' },
+    { to: '/family/profile', label: 'nav.profile', icon: 'person' },
   ],
   nanny: [
-    { to: '/nanny', label: 'nav.home' },
-    { to: '/nanny/jobs', label: 'nav.jobs' },
-    { to: '/nanny/bookings', label: 'nav.bookings' },
-    { to: '/nanny/profile', label: 'nav.profile' },
+    { to: '/nanny', label: 'nav.home', icon: 'home' },
+    { to: '/nanny/jobs', label: 'nav.jobs', icon: 'briefcase' },
+    { to: '/nanny/bookings', label: 'nav.bookings', icon: 'calendar' },
+    { to: '/nanny/profile', label: 'nav.profile', icon: 'person' },
   ],
   admin: [
-    { to: '/admin', label: 'nav.overview' },
-    { to: '/admin/verification', label: 'nav.verification' },
-    { to: '/admin/payments', label: 'nav.payments' },
-    { to: '/admin/reports', label: 'nav.reports' },
-    { to: '/admin/users', label: 'nav.users' },
+    { to: '/admin', label: 'nav.overview', icon: 'home' },
+    { to: '/admin/verification', label: 'nav.verification', icon: 'shield' },
+    { to: '/admin/payments', label: 'nav.payments', icon: 'card' },
+    { to: '/admin/reports', label: 'nav.reports', icon: 'flag' },
+    { to: '/admin/users', label: 'nav.users', icon: 'people' },
   ],
 };

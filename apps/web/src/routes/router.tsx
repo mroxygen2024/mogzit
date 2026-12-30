@@ -5,8 +5,11 @@ import { discoveryRoutes } from '../features/discovery/routes';
 import { familyRoutes } from '../features/family/routes';
 import { jobRoutes } from '../features/jobs/routes';
 import { nannyRoutes } from '../features/nanny/routes';
-import { AppLayout } from '../layouts/app-layout';
-import { ErrorState, Skeleton } from '../components/ui';
+import { ErrorState, PageSkeleton } from '../components/ui';
+import { AdminLayout } from '../layouts/admin-layout';
+import { FamilyLayout } from '../layouts/family-layout';
+import { NannyLayout } from '../layouts/nanny-layout';
+import { PublicLayout } from '../layouts/public-layout';
 import { Home } from './home';
 import { Placeholder } from './placeholder';
 
@@ -15,10 +18,10 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     errorElement: <ErrorState />,
-    hydrateFallbackElement: <Skeleton />,
+    hydrateFallbackElement: <PageSkeleton />,
     children: [
       {
-        element: <AppLayout audience="guest" />,
+        element: <PublicLayout />,
         children: [
           { index: true, element: <Home /> },
           ...discoveryRoutes,
@@ -27,19 +30,20 @@ export const routes: RouteObject[] = [
         ],
       },
       {
-        element: <AppLayout audience="family" />,
+        element: <FamilyLayout />,
         children: [...familyRoutes, ...familyBookingRoutes],
       },
       {
-        element: <AppLayout audience="nanny" />,
+        element: <NannyLayout />,
         children: [...nannyRoutes, ...jobRoutes, ...nannyBookingRoutes],
       },
       {
         // Admin code is lazy-loaded to keep the public bundle small (NFR-04).
-        element: <AppLayout audience="admin" />,
+        element: <AdminLayout />,
         children: [
           {
             path: 'admin/*',
+            hydrateFallbackElement: <PageSkeleton />,
             lazy: async () => {
               const { AdminArea } = await import('../features/admin/area');
               return { Component: AdminArea };
