@@ -65,6 +65,12 @@ export function SignInPage() {
             checked={showPassword}
             onChange={(event) => setShowPassword(event.target.checked)}
           />
+          <Link
+            to="/forgot-password"
+            className="text-primary inline-flex min-h-11 items-center self-start underline"
+          >
+            {t('auth.recover.link')}
+          </Link>
           <FormError>{submit.isError ? t(failureKey(submit.error)) : null}</FormError>
           <Button type="submit" loading={submit.isPending}>
             {t('nav.signIn')}

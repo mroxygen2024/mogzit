@@ -15,15 +15,22 @@ export const toPending = (challenge: OtpChallengeResponse): PendingSignup => ({
   resendAt: Date.now() + challenge.resendAfterSeconds * 1000,
 });
 
-export function loadPending(): PendingSignup | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as PendingSignup | null;
-  } catch {
-    return null;
-  }
+function store(key: string) {
+  return {
+    load(): PendingSignup | null {
+      try {
+        return JSON.parse(sessionStorage.getItem(key) ?? 'null') as PendingSignup | null;
+      } catch {
+        return null;
+      }
+    },
+    save(pending: PendingSignup | null) {
+      if (pending) sessionStorage.setItem(key, JSON.stringify(pending));
+      else sessionStorage.removeItem(key);
+    },
+  };
 }
 
-export function savePending(pending: PendingSignup | null) {
-  if (pending) sessionStorage.setItem(KEY, JSON.stringify(pending));
-  else sessionStorage.removeItem(KEY);
-}
+export const { load: loadPending, save: savePending } = store(KEY);
+/** The same for password recovery. The reset token is never stored. */
+export const recoveryPending = store('mogzit.recovery');

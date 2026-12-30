@@ -9,15 +9,18 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button, TextField } from '../../components/ui';
-import { useT } from '../../i18n';
+import { useT, type MessageKey } from '../../i18n';
 import { api, ApiError } from '../../lib/api';
 import { errorKey } from './error-message';
 import type { PendingSignup } from './pending-signup';
 
-interface Props {
+interface Props<Result> {
   pending: PendingSignup;
+  /** API paths, which keep one purpose's codes apart from another's. */
+  paths?: { verify: string; resend: string };
+  copy?: { sent: MessageKey; help: MessageKey; submit: MessageKey; expired: MessageKey };
   onResent: (challenge: OtpChallengeResponse) => void;
-  onVerified: () => void;
+  onVerified: (result: Result) => void;
   onRestart: () => void;
 }
 
@@ -33,7 +36,24 @@ function useSecondsUntil(time: number) {
   return Math.max(0, Math.ceil((time - now) / 1000));
 }
 
-export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
+const REGISTRATION = {
+  paths: { verify: '/auth/otp/verify', resend: '/auth/otp/resend' },
+  copy: {
+    sent: 'auth.code.sent',
+    help: 'auth.code.help',
+    submit: 'auth.verify',
+    expired: 'auth.error.expired',
+  },
+} as const;
+
+export function CodeStep<Result>({
+  pending,
+  paths = REGISTRATION.paths,
+  copy = REGISTRATION.copy,
+  onResent,
+  onVerified,
+  onRestart,
+}: Props<Result>) {
   const t = useT();
   const wait = useSecondsUntil(pending.resendAt);
   const {
@@ -52,12 +72,12 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
   const post = <T,>(path: string, body: object) =>
     api<T>(path, { method: 'POST', body: JSON.stringify(body) });
   const verify = useMutation({
-    mutationFn: (input: OtpVerifyInput) => post('/auth/otp/verify', input),
-    onSuccess: onVerified,
+    mutationFn: (input: OtpVerifyInput) => post<Result>(paths.verify, input),
+    onSuccess: ({ data }) => onVerified(data),
   });
   const resend = useMutation({
     mutationFn: () =>
-      post<OtpChallengeResponse>('/auth/otp/resend', { challengeId: pending.challengeId }),
+      post<OtpChallengeResponse>(paths.resend, { challengeId: pending.challengeId }),
     onMutate: () => verify.reset(),
     onSuccess: ({ data }) => {
       reset();
@@ -75,14 +95,14 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
       onSubmit={handleSubmit((input) => verify.mutate(input))}
     >
       <div className="flex flex-col gap-1">
-        <p className="font-medium">{t('auth.code.sent')}</p>
+        <p className="font-medium">{t(copy.sent)}</p>
         <p className="flex flex-wrap items-center gap-x-3">
           <span dir="ltr">{pending.maskedPhone}</span>
           <button type="button" className="text-primary min-h-11 underline" onClick={onRestart}>
             {t('auth.changeNumber')}
           </button>
         </p>
-        <p className="text-muted text-sm">{t('auth.code.help')}</p>
+        <p className="text-muted text-sm">{t(copy.help)}</p>
       </div>
       <TextField
         label={t('auth.code.label')}
@@ -97,12 +117,16 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
       />
       {failure && (
         <p role="alert" className="text-danger">
-          {t(errorKey(failure))}
+          {t(
+            failure instanceof ApiError && failure.code === 'NOT_FOUND'
+              ? copy.expired
+              : errorKey(failure),
+          )}
         </p>
       )}
       {resend.isSuccess && <p role="status">{t('auth.resent')}</p>}
       <Button type="submit" loading={verify.isPending}>
-        {t('auth.verify')}
+        {t(copy.submit)}
       </Button>
       <Button
         variant="secondary"
