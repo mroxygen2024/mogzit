@@ -8,6 +8,24 @@ const open = (path: string) =>
 
 describe('router', () => {
   it.each([
+    ['/family', 'Family'],
+    ['/nanny', 'Nanny'],
+    ['/admin', 'Admin'],
+  ])('%s uses its own area layout', async (path, label) => {
+    open(path);
+    expect(await screen.findByRole('banner')).toHaveTextContent(label);
+  });
+
+  it('marks the current section on its navigation link', async () => {
+    open('/nanny/jobs');
+    expect(await screen.findByRole('link', { name: 'Jobs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  });
+
+  it.each([
     ['/', 'Childcare you can evaluate with confidence'],
     ['/nanny/jobs', 'Jobs'],
     ['/admin/payments', 'Payments'],
