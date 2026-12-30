@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="440" viewBox="0 0 480 440">
+  <defs>
+    <pattern id="t" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#166534"/>
+      <path d="M12 3l9 9-9 9-9-9z" fill="#f3c98b"/>
+      <path d="M12 8l4 4-4 4-4-4z" fill="#9f1239"/>
+    </pattern>
+  </defs>
+  <path d="M60 440V220a180 180 0 0 1 360 0v220z" fill="#dcfce7"/>
+  <circle cx="370" cy="96" r="34" fill="#f3c98b"/>
+  <!-- caregiver: hair, netela, face -->
+  <circle cx="200" cy="140" r="66" fill="#241712"/>
+  <path d="M200 76c-58 0-82 46-82 104 0 40-24 94-40 130h244c-16-36-40-90-40-130 0-58-24-104-82-104z" fill="#fff" stroke="#d9ded9" stroke-width="2"/>
+  <path d="M174 190h52v50h-52z" fill="#8a5434"/>
+  <ellipse cx="200" cy="154" rx="44" ry="54" fill="#9c6240"/>
+  <path d="M154 148c0-42 20-60 46-60s46 18 46 60c-14-26-30-34-46-34s-32 8-46 34z" fill="#241712"/>
+  <path d="M176 154q8-7 16 0M208 154q8-7 16 0M184 180q16 13 32 0" fill="none" stroke="#241712" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- dress -->
+  <path d="M148 224q52 30 104 0l38 196H110z" fill="#fff" stroke="#d9ded9" stroke-width="2"/>
+  <path d="M188 238h24l8 182h-40z" fill="url(#t)"/>
+  <path d="M112 396h176l4 24H108z" fill="url(#t)"/>
+  <!-- child -->
+  <circle cx="312" cy="238" r="46" fill="#241712"/>
+  <ellipse cx="312" cy="250" rx="33" ry="37" fill="#a86c48"/>
+  <path d="M278 244c2-30 18-42 34-42s32 12 34 42c-20-18-48-18-68 0z" fill="#241712"/>
+  <path d="M297 252q5-5 10 0M319 252q5-5 10 0M301 268q11 10 22 0" fill="none" stroke="#241712" stroke-width="3" stroke-linecap="round"/>
+  <path d="M278 292q34 20 68 0l32 128H248z" fill="#f3c98b"/>
+  <path d="M254 396h118l6 24H248z" fill="url(#t)"/>
+  <!-- book, held by both -->
+  <path d="M172 322l62 14 62-14v62l-62 14-62-14z" fill="#166534"/>
+  <path d="M180 330l54 12 54-12v46l-54 12-54-12z" fill="#faf9f6"/>
+  <path d="M234 342v46M192 347l30 7M192 361l30 7M246 354l30-7M246 368l30-7" stroke="#6b7c75" stroke-width="3" stroke-linecap="round"/>
+  <path d="M148 240q-30 70 30 118" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
+  <circle cx="180" cy="359" r="15" fill="#9c6240"/>
+  <path d="M340 306q20 42-40 58" fill="none" stroke="#f3c98b" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="294" cy="366" r="11" fill="#a86c48"/>
+  <path d="M24 420h432" stroke="#6b7c75" stroke-width="3" stroke-linecap="round"/>
+</svg>
