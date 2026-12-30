@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, Outlet } from 'react-router';
 import { OfflineBanner } from '../components/offline-banner';
 import { useT, type MessageKey } from '../i18n';
@@ -12,10 +13,12 @@ interface Props {
   /** Tells signed-in users which area they are in. */
   areaLabel?: MessageKey;
   wide?: boolean;
+  /** Page footer. It takes over the space kept clear for the phone navigation bar. */
+  footer?: ReactNode;
 }
 
 /** Frame shared by every area. Pick an area layout instead of using this directly. */
-export function AppShell({ audience, placement, areaLabel, wide }: Props) {
+export function AppShell({ audience, placement, areaLabel, wide, footer }: Props) {
   const t = useT();
   const items = navigation[audience];
   const width = wide ? 'max-w-7xl' : 'max-w-5xl';
@@ -59,13 +62,17 @@ export function AppShell({ audience, placement, areaLabel, wide }: Props) {
         <main
           id="content"
           tabIndex={-1}
-          className="min-w-0 flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pb-10"
+          className={cn(
+            'min-w-0 flex-1 px-4 pt-6 md:px-6 md:pb-10',
+            footer ? 'pb-10' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]',
+          )}
         >
           <div className={cn('mx-auto w-full', width)}>
             <Outlet />
           </div>
         </main>
       </div>
+      {footer}
     </div>
   );
 }
