@@ -20,7 +20,7 @@ export function RadioGroup({ legend, options, error, ...props }: Props) {
           key={value}
           className="border-control bg-surface has-checked:border-primary has-checked:bg-soft rounded-control flex min-h-11 items-center gap-3 border px-3 transition-colors has-disabled:opacity-60"
         >
-          <input {...props} type="radio" value={value} className="accent-primary size-5 shrink-0" />
+          <input {...props} type="radio" value={value} className="accent-primary size-6 shrink-0" />
           {label}
         </label>
       ))}
