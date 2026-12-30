@@ -21,6 +21,9 @@ interface Props {
   onRestart: () => void;
 }
 
+/** Accepts a pasted "123 456" or "123-456". */
+const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, OTP_LENGTH);
+
 function useSecondsUntil(time: number) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -45,6 +48,7 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
   });
   // Moves keyboard and screen-reader users to the new step.
   useEffect(() => setFocus('code'), [setFocus]);
+  const codeField = register('code');
   const post = <T,>(path: string, body: object) =>
     api<T>(path, { method: 'POST', body: JSON.stringify(body) });
   const verify = useMutation({
@@ -53,7 +57,7 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
   });
   const resend = useMutation({
     mutationFn: () =>
-      post<OtpChallengeResponse>('/auth/otp/send', { challengeId: pending.challengeId }),
+      post<OtpChallengeResponse>('/auth/otp/resend', { challengeId: pending.challengeId }),
     onMutate: () => verify.reset(),
     onSuccess: ({ data }) => {
       reset();
@@ -70,14 +74,26 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
       className="flex flex-col gap-4"
       onSubmit={handleSubmit((input) => verify.mutate(input))}
     >
-      <p>{t('auth.code.sent')}</p>
+      <div className="flex flex-col gap-1">
+        <p className="font-medium">{t('auth.code.sent')}</p>
+        <p className="flex flex-wrap items-center gap-x-3">
+          <span dir="ltr">{pending.maskedPhone}</span>
+          <button type="button" className="text-primary min-h-11 underline" onClick={onRestart}>
+            {t('auth.changeNumber')}
+          </button>
+        </p>
+        <p className="text-muted text-sm">{t('auth.code.help')}</p>
+      </div>
       <TextField
         label={t('auth.code.label')}
         inputMode="numeric"
         autoComplete="one-time-code"
-        maxLength={OTP_LENGTH}
         error={errors.code || wrongCode ? t('auth.error.code') : undefined}
-        {...register('code')}
+        {...codeField}
+        onChange={(event) => {
+          event.target.value = digitsOnly(event.target.value);
+          void codeField.onChange(event);
+        }}
       />
       {failure && (
         <p role="alert" className="text-danger">
@@ -101,9 +117,6 @@ export function CodeStep({ pending, onResent, onVerified, onRestart }: Props) {
           {t('auth.resendIn')} {wait}
         </p>
       )}
-      <button type="button" className="text-primary min-h-11 underline" onClick={onRestart}>
-        {t('auth.restart')}
-      </button>
     </form>
   );
 }
