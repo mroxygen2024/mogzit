@@ -7,7 +7,9 @@ export interface OtpChallenge {
   codeHash: string;
   codeExpiresAt: number;
   version: number;
-  /** Null when the number already has an account: the challenge can never succeed. */
+  /** An existing account that still has to verify its phone. */
+  userId?: string;
+  /** Null when there is no account to create. Without userId the challenge can never succeed. */
   pending: {
     role: 'family' | 'nanny';
     name: string;
@@ -20,6 +22,8 @@ export interface OtpChallenge {
 export interface OtpStore {
   /** Counts a hit in a fixed window that starts with the first hit. */
   hit(key: string, windowSeconds: number): Promise<number>;
+  /** Forgets a counter. */
+  clear(key: string): Promise<void>;
   save(id: string, challenge: OtpChallenge, ttlSeconds: number): Promise<void>;
   load(id: string): Promise<OtpChallenge | null>;
   /** True for exactly one caller, which makes a challenge single use. */
@@ -44,6 +48,9 @@ export function redisOtpStore(redis: Redis): OtpStore {
       const [error, count] = results?.[1] ?? [new Error('aborted'), 0];
       if (error) unavailable();
       return Number(count);
+    },
+    async clear(key) {
+      await redis.del(counter(key)).catch(unavailable);
     },
     async save(id, challenge, ttlSeconds) {
       await redis.set(record(id), JSON.stringify(challenge), 'EX', ttlSeconds).catch(unavailable);
@@ -70,6 +77,9 @@ export function memoryOtpStore(now: () => number = Date.now): OtpStore {
       entry.value = (entry.value as number) + 1;
       values.set(`count:${key}`, entry);
       return entry.value as number;
+    },
+    async clear(key) {
+      values.delete(`count:${key}`);
     },
     async save(id, challenge, ttlSeconds) {
       values.set(id, { value: challenge, expiresAt: now() + ttlSeconds * 1000 });

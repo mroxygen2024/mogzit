@@ -1,19 +1,40 @@
-import type { ApiModule } from '../module.js';
+import type { Authenticator } from '../../middleware/auth.js';
+import type { ApiModule, ModuleDeps } from '../module.js';
 import { redisOtpStore } from './otp-store.js';
 import { registerAuthRoutes } from './routes.js';
 import { registrationService } from './service.js';
+import { registerSessionRoutes } from './session-routes.js';
+import { sessionService } from './session-service.js';
+import { prismaSessions } from './sessions.js';
+
+function services({ db, env, adapters, redis }: ModuleDeps) {
+  const store = redisOtpStore(redis);
+  const registration = registrationService({
+    db,
+    otp: adapters.otp,
+    store,
+    digestKey: env.PII_DIGEST_KEY,
+  });
+  const sessions = sessionService({
+    db,
+    sessions: prismaSessions(db),
+    store,
+    signingKey: env.JWT_SIGNING_KEY,
+    digestKey: env.PII_DIGEST_KEY,
+    verifyPhone: registration.verifyExisting,
+  });
+  return { registration, sessions };
+}
+
+/** Resolves the signed-in principal for requireRole and requirePermission. */
+export const sessionAuthenticator = (deps: ModuleDeps): Authenticator =>
+  services(deps).sessions.authenticate;
 
 export const authModule: ApiModule = {
   name: 'auth',
-  register: (router, { db, env, adapters, redis }) => {
-    registerAuthRoutes(
-      router,
-      registrationService({
-        db,
-        otp: adapters.otp,
-        store: redisOtpStore(redis),
-        digestKey: env.PII_DIGEST_KEY,
-      }),
-    );
+  register: (router, deps) => {
+    const { registration, sessions } = services(deps);
+    registerAuthRoutes(router, registration);
+    registerSessionRoutes(router, sessions, deps.env);
   },
 };

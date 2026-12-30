@@ -3,13 +3,17 @@ import cors from 'cors';
 import express, { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { authenticate, denyAll, type Authenticator } from './middleware/auth.js';
+import { authenticate, type Authenticator } from './middleware/auth.js';
 import { AppError, errorHandler, notFound } from './middleware/errors.js';
 import { requestId } from './middleware/request-id.js';
+import { sessionAuthenticator } from './modules/auth/index.js';
 import { modules } from './modules/index.js';
 import type { ModuleDeps } from './modules/module.js';
 
-export function createApp(deps: ModuleDeps, authenticator: Authenticator = denyAll) {
+export function createApp(
+  deps: ModuleDeps,
+  authenticator: Authenticator = sessionAuthenticator(deps),
+) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestId);

@@ -36,3 +36,22 @@ Errors: 422 invalid input or code, 404 expired or used challenge, 429 throttled,
 Set `OTP_PROVIDER=whatsapp` and the `WHATSAPP_*` variables in `.env.example`. The template must
 be an approved Meta **authentication** template with a copy-code button, in the configured
 language. Use a long-lived system-user token with `whatsapp_business_messaging` permission.
+
+## Sessions (AUTH-03)
+
+All routes are under `/api/v1`. The `POST` routes below require an `Origin` header equal to
+`APP_ORIGIN` (CSRF protection), so the web app and API must be served from the same site.
+
+| Route                   | Needs               | Result                                                                                                                                         |
+| ----------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/login`      | `phone`, `password` | 200 `{status: "authenticated", accessToken, expiresInSeconds, user}` and the refresh cookie, or `{status: "verification_required", challenge}` |
+| `POST /auth/refresh`    | refresh cookie      | 200 `{accessToken, expiresInSeconds, user}` and a new refresh cookie                                                                           |
+| `POST /auth/logout`     | refresh cookie      | 200; ends this sign-in                                                                                                                         |
+| `POST /auth/logout-all` | access token        | 200; ends every sign-in of the account                                                                                                         |
+
+- Send the access token as `Authorization: Bearer …`. It lasts 15 minutes and is kept in memory.
+- The refresh cookie is `HttpOnly`, `SameSite=Strict`, limited to `/api/v1/auth`, and `Secure`
+  in production. The database stores only its hash.
+- A sign-in lasts 7 days at most. Each refresh token works once: a second use ends the sign-in.
+- Every authenticated request checks that the session is live and reads the role from the database.
+- Limits per 15 minutes: 5 attempts per number and address, 10 per number, 50 per address.
