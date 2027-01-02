@@ -1,5 +1,6 @@
 import { verificationStatusReader } from '../kyc/index.js';
 import type { ApiModule } from '../module.js';
+import { screeningReader } from '../vetting/index.js';
 import { registerAvatarRoutes } from './avatar-routes.js';
 import { registerFamilyProfileRoutes } from './family-routes.js';
 import { familyProfileService } from './family-service.js';
@@ -11,7 +12,12 @@ export const profilesModule: ApiModule = {
   name: 'profiles',
   register: (router, { env, db, adapters }) => {
     const family = familyProfileService({ db, storage: adapters.storage });
-    const nanny = nannyProfileService(db, adapters.storage, verificationStatusReader({ env, db }));
+    const nanny = nannyProfileService(
+      db,
+      adapters.storage,
+      verificationStatusReader({ env, db }),
+      screeningReader({ env, db }),
+    );
     registerFamilyProfileRoutes(router, family);
     registerNannyRoutes(router, nanny);
     registerAvatarRoutes(router, { family, nanny });

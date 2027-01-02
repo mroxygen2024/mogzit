@@ -144,7 +144,11 @@ export interface NannyProfileResponse {
   monthlyRate: string | null;
   available: boolean;
   slots: AvailabilityInput['slots'];
+  /** Effective: false whenever identity or required screening is not currently valid. */
   visibility: boolean;
+  /** Identity only. Credentials are reported separately in badges. */
   verification: VerificationStatus;
+  badges: CredentialBadge[];
+  eligible: boolean;
   completion: { percent: number; completedSteps: ProfileStep[] };
 }

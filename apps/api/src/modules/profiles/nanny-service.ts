@@ -5,6 +5,7 @@ import {
   type nannyProfilePatchSchema,
   type NannyProfileResponse,
   type ProfileStep,
+  type Screening,
   type VerificationStatus,
 } from '@mogzit/contracts';
 import type { z } from 'zod';
@@ -19,7 +20,7 @@ const invalid = (field: string, message: string) =>
   new AppError('VALIDATION_FAILED', 'Check the highlighted fields', { [field]: [message] });
 
 export function completionOf(
-  profile: Omit<NannyProfileResponse, 'completion' | 'verification'>,
+  profile: Omit<NannyProfileResponse, 'completion' | 'verification' | 'badges' | 'eligible'>,
 ): NannyProfileResponse['completion'] {
   const checks: Record<ProfileStep, boolean[]> = {
     about: [profile.hasPhoto, profile.name !== '', profile.bio !== ''],
@@ -45,9 +46,10 @@ export function nannyProfileService(
   db: Db,
   storage: PrivateStorage,
   verificationOf: (userId: string) => Promise<VerificationStatus>,
+  screeningOf: (userId: string) => Promise<Screening>,
 ) {
   async function get(userId: string): Promise<NannyProfileResponse> {
-    const [user, verification] = await Promise.all([
+    const [user, verification, screening] = await Promise.all([
       db.user.findUniqueOrThrow({
         where: { id: userId },
         // Only what the profile shows: never the phone, email or password columns.
@@ -65,6 +67,8 @@ export function nannyProfileService(
       }),
       // Read-only here: the KYC module owns verification state (PROF-03).
       verificationOf(userId),
+      // Likewise the vetting module owns credentials (VET-03).
+      screeningOf(userId),
     ]);
     const row = user.nannyProfile_userId;
     const profile = {
@@ -91,9 +95,16 @@ export function nannyProfileService(
           start: s.startLocal,
           end: s.endLocal,
         })) ?? [],
-      visibility: row?.visibility ?? false,
+      // The stored choice only counts while screening is valid, so a lapse hides the profile.
+      visibility: (row?.visibility ?? false) && screening.eligible,
     };
-    return { ...profile, verification, completion: completionOf(profile) };
+    return {
+      ...profile,
+      verification,
+      badges: screening.badges,
+      eligible: screening.eligible,
+      completion: completionOf(profile),
+    };
   }
 
   const ensure = (userId: string) =>
@@ -109,6 +120,9 @@ export function nannyProfileService(
     }
     if (fields.visibility && !verified) {
       throw new AppError('FORBIDDEN', 'Verify your identity before showing your profile');
+    }
+    if (fields.visibility && !current.eligible) {
+      throw new AppError('FORBIDDEN', 'An approved police clearance is needed first');
     }
     const city = fields.city ?? current.city;
     const subCity = fields.subCity ?? current.subCity;
