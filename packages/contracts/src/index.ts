@@ -4,3 +4,4 @@ export * from './auth.js';
 export * from './money.js';
 export * from './states.js';
 export * from './family.js';
+export * from './nanny.js';

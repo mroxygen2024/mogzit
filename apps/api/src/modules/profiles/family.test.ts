@@ -9,6 +9,7 @@ import type { Db } from '../../config/db.js';
 import { authenticate } from '../../middleware/auth.js';
 import { errorHandler } from '../../middleware/errors.js';
 import { requestId } from '../../middleware/request-id.js';
+import { registerAvatarRoutes } from './avatar-routes.js';
 import { registerFamilyProfileRoutes } from './family-routes.js';
 import { familyProfileService } from './family-service.js';
 
@@ -37,7 +38,10 @@ function setup() {
     },
   } as unknown as Db;
   const router = Router();
-  registerFamilyProfileRoutes(router, familyProfileService({ db, storage: memoryStorage() }));
+  const service = familyProfileService({ db, storage: memoryStorage() });
+  registerFamilyProfileRoutes(router, service);
+  // Only family accounts upload in these tests.
+  registerAvatarRoutes(router, { family: service, nanny: service });
   const app = express();
   app.use(
     requestId,

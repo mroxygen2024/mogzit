@@ -4,27 +4,10 @@ import {
   type FamilyProfileUpdate,
   type ProfileItem,
 } from '@mogzit/contracts';
-import sharp from 'sharp';
 import type { PrivateStorage } from '../../adapters/ports.js';
 import type { Db } from '../../config/db.js';
 import { AppError } from '../../middleware/errors.js';
-
-const badPhoto = () =>
-  new AppError('VALIDATION_FAILED', 'Choose a JPEG, PNG or WebP photo', {
-    photo: ['Unsupported image'],
-  });
-
-/** Decodes and re-encodes, so only pixels survive: no EXIF, location or trailing data. */
-async function cleanPhoto(input: Uint8Array): Promise<Uint8Array> {
-  try {
-    const image = sharp(input, { limitInputPixels: 40_000_000 });
-    const { format } = await image.metadata();
-    if (!['jpeg', 'png', 'webp'].includes(format ?? '')) throw badPhoto();
-    return await image.rotate().resize(512, 512, { fit: 'cover' }).webp().toBuffer();
-  } catch {
-    throw badPhoto();
-  }
-}
+import { cleanPhoto } from './avatar.js';
 
 /** Every method takes the signed-in user's id; there is no way to name another family. */
 export function familyProfileService({ db, storage }: { db: Db; storage: PrivateStorage }) {

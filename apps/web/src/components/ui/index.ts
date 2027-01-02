@@ -5,6 +5,7 @@ export { Button } from './button';
 export { buttonClasses } from './button-classes';
 export { Card, CardHeader } from './card';
 export { Checkbox } from './checkbox';
+export { ChipGroup } from './chip-group';
 export { ConfirmDialog } from './confirm-dialog';
 export { Dialog } from './dialog';
 export { DropdownMenu, type MenuItem } from './dropdown-menu';
