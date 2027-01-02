@@ -5,3 +5,4 @@ export * from './money.js';
 export * from './states.js';
 export * from './family.js';
 export * from './nanny.js';
+export * from './kyc.js';
