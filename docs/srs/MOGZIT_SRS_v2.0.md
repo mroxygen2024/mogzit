@@ -13,7 +13,7 @@ Mogzit connects adult parents/guardians with adult individual caregivers. Its go
 ### 1.1 Scope decisions
 
 - Payment verification and recipient acknowledgement only. Families pay caregivers outside Mogzit. No payment initiation, custody, wallet, escrow, commission deduction, payout, withdrawal or refund execution.
-- Fayda identity verification, face matching and liveness detection through authorized integrations; caregiver background screening remains a distinct process.
+- Identity verification from Fayda ID images, liveness detection, face matching and manual review (no direct Fayda integration); caregiver background screening remains a distinct process.
 - No business-license, company registration or tax-ID requirement for individual users. This does not establish that the platform operator is exempt from applicable legal or provider obligations.
 - Clean mobile-first UX, progressive onboarding and minimal data collection.
 - Strict family/nanny account separation; admins are provisioned privately.
@@ -64,13 +64,13 @@ Priority: M = must for capstone baseline unless explicitly marked production gat
 | PROF-02 | M | Nanny can edit bio, experience, age groups served, maximum children, skills, languages and hourly/daily/monthly rates. |
 | PROF-03 | M | Nanny can manage availability and profile visibility; verification flags are server-controlled. |
 | PROF-04 | M | Upload profile photo with file validation; remove own photo. |
-| KYC-01 | M | Present purpose, consent and privacy notice before identity or biometric collection. |
-| KYC-02 | M | Start authorized Fayda verification session and validate provider response server-side; never scrape identity services. |
-| KYC-03 | M | Verify liveness with a fresh provider-bound capture/session; reject replayed or expired results. |
-| KYC-04 | M | Match live face against an authorized identity reference; no match without reference access. |
-| KYC-05 | M | Evaluate adult eligibility and duplicate identity using approved minimal claims; ambiguous results go to review. |
-| KYC-06 | M | Support retry, provider unavailable, manual review, rejection, expiration and revocation; show clear recovery steps. |
-| KYC-07 | M | Record provider reference, decision, policy version, consent and timestamps; do not retain raw biometrics by default. |
+| KYC-01 | M | Present purpose, consent and privacy notice before identity or biometric collection; record the notice version; allow withdrawal before a decision. |
+| KYC-02 | M | Capture or upload the front and back of the Fayda ID as images. Validate decoded type, size, resolution, brightness and sharpness server-side and re-encode. No direct Fayda integration, manual Fayda number entry or business license; an upload alone never verifies identity. |
+| KYC-03 | M | Verify liveness with a fresh provider-bound capture/session; reject replayed or expired results. Face detection is not liveness detection. A labeled mock is allowed in development only. |
+| KYC-04 | M | Match the live face against the portrait on the uploaded ID front through the verification provider; a mismatch is never auto-rejected and cannot be approved. |
+| KYC-05 | M | Reviewer confirms adult eligibility from the document before approval. Duplicate-identity detection is deferred: it needs an approved identity reference (see open decisions). |
+| KYC-06 | M | Statuses NOT_STARTED, PENDING (started, not submitted), UNDER_REVIEW, VERIFIED, REJECTED with resubmission; also RETRY_REQUIRED, UNAVAILABLE, EXPIRED and REVOKED. Progress is saved; show clear recovery steps. |
+| KYC-07 | M | Record provider reference, check outcomes, decision, policy version, consent and timestamps. Keep ID and live images encrypted and private only until the decision; delete abandoned attempts after 24 hours. |
 | KYC-08 | M | Require verified adult family before accepting a booking and verified adult nanny before applying/acceptance. |
 | KYC-09 | M | Reviewer can inspect permitted evidence and record reasoned decisions; manual review cannot falsely claim provider verification. |
 | VET-01 | M | Nanny submits police clearance and optional CPR/First Aid, childcare certificates and references. |
@@ -191,7 +191,8 @@ All primary IDs UUID; timestamps UTC (`timestamptz`); display local time using A
 | nanny_profiles | user_id PK/FK, bio, experience_years >=0, max_children >0, approximate_area, hourly_rate, daily_rate, monthly_rate, available, visibility, avatar_key, average_rating, review_count |
 | nanny_skills / nanny_languages / nanny_age_groups | nanny_id FK, controlled vocabulary value; composite PK |
 | availability_slots | id PK, nanny_id FK, weekday, start_local, end_local, timezone; validate ranges |
-| verification_sessions | id PK, user_id FK, provider, provider_session_ref unique, status, expires_at, policy_version, created_at |
+| verification_sessions | id PK, user_id FK, provider, provider_session_ref unique, status, expires_at, policy_version, liveness_expires_at, submitted_at, decided_at, decision_reason, created_at |
+| kyc_documents | id PK, session_id FK, kind (front/back/selfie), object_key (encrypted private object), created_at; unique(session_id,kind) |
 | identity_checks | id PK, session_id FK, type (fayda/liveness/face_match/adult/duplicate), outcome, provider_reference, checked_at, expires_at, reason_code, environment |
 | identity_claims | user_id PK/FK, provider_subject_digest unique where available, adult_eligible, verified_at, expires_at; minimal authorized claims only |
 | consents | id PK, user_id FK, purpose, notice_version, granted_at, withdrawn_at |
@@ -272,44 +273,36 @@ Admin permissions are explicit (`kyc:review`, `credentials:review`, `payment:rev
 sequenceDiagram
  actor U as User
  participant API
- participant F as Fayda adapter
- participant B as Biometric adapter
+ participant B as Liveness / face match adapter
  participant R as Reviewer
- U->>API: Consent and start session
- API->>F: Authorized identity request
- F-->>API: Signed/verified result and permitted claims
- API->>B: Fresh bound liveness/face-match session
- U->>B: Live capture with consent
- B-->>API: Authenticated result
- API->>API: Check binding, expiry, adult eligibility, duplicates
- alt All mandatory checks pass
- API-->>U: Identity verified (source labeled)
- else Ambiguous or unavailable
- API->>R: Restricted exception review
- R-->>API: Reasoned decision or retry
- API-->>U: Review / retry / unable to verify
- end
+ U->>API: Consent and start
+ U->>API: ID front and back images
+ API->>API: Validate quality, re-encode, encrypt
+ API->>B: Fresh bound session
+ U->>API: Live capture
+ API->>B: Capture and ID portrait
+ B-->>API: Liveness and face match outcomes
+ U->>API: Submit
+ API->>R: Restricted review
+ R-->>API: Reasoned approve or reject
+ API->>API: Delete images
+ API-->>U: Verified, or rejected with reason
 ```
 
 ```mermaid
 stateDiagram-v2
  [*] --> NOT_STARTED
- NOT_STARTED --> IN_PROGRESS
- IN_PROGRESS --> VERIFIED: all required checks pass
- IN_PROGRESS --> REVIEW_REQUIRED: uncertain
- IN_PROGRESS --> RETRY_REQUIRED: recoverable failure
- IN_PROGRESS --> UNAVAILABLE: provider unavailable
- REVIEW_REQUIRED --> RETRY_REQUIRED
- REVIEW_REQUIRED --> REJECTED
- REVIEW_REQUIRED --> VERIFIED: required evidence established
- RETRY_REQUIRED --> IN_PROGRESS
- UNAVAILABLE --> IN_PROGRESS
+ NOT_STARTED --> PENDING: consent
+ PENDING --> UNDER_REVIEW: submit
+ UNDER_REVIEW --> VERIFIED: reviewer approves
+ UNDER_REVIEW --> REJECTED: reviewer rejects
+ REJECTED --> PENDING: resubmit
  VERIFIED --> EXPIRED
  VERIFIED --> REVOKED
- EXPIRED --> IN_PROGRESS
+ EXPIRED --> PENDING
 ```
 
-Identity status and caregiver credential status are independent. Manual review may resolve exceptions only with sufficient authorized evidence. Never substitute OCR, a document checksum or a selfie alone for Fayda verification or liveness. Do not expose thresholds or raw scores publicly. Provider-specific thresholds require calibration and documented approval; test false acceptance, false rejection, accessibility and demographic performance. Offer accessible retry and human support. No custom biometric model training on user data.
+Identity status and caregiver credential status are independent. Manual review may resolve exceptions only with sufficient authorized evidence. Never substitute OCR, a document checksum, an ID upload or a selfie alone for verification or liveness. A manual approval is not a Fayda provider verification and must not be labeled as one. In production, results from mock providers never count as verified. Do not expose thresholds or raw scores publicly. Provider-specific thresholds require calibration and documented approval; test false acceptance, false rejection, accessibility and demographic performance. Offer accessible retry and human support. No custom biometric model training on user data.
 
 ### 6.2 Jobs, offers and bookings
 
@@ -419,7 +412,11 @@ Base `/api/v1`; JSON except multipart or signed uploads. Standard response `{dat
 | GET /me/favorites | Family | Saved caregivers |
 | POST /kyc/sessions | User | Consent-bound verification session |
 | GET /kyc/sessions/:id | Owner | Session status |
+| PUT, GET /kyc/sessions/:id/documents/:side | Owner | Save or preview an ID side |
 | POST /kyc/sessions/:id/liveness | Owner | Start authorized capture |
+| PUT /kyc/sessions/:id/liveness/capture | Owner | Complete the camera check |
+| POST /kyc/sessions/:id/submit | Owner | Submit for review |
+| DELETE /kyc/sessions/:id | Owner | Withdraw and delete |
 | POST /integrations/identity/:provider/callback | Provider | Authenticated provider result |
 | GET /me/verification | User | Own verification outcome |
 | POST /me/credentials | Nanny | Submit private credential |
@@ -464,6 +461,7 @@ Base `/api/v1`; JSON except multipart or signed uploads. Standard response `{dat
 | DELETE /me/blocks/:id | User | Unblock user |
 | POST /me/privacy-requests | User | Data rights request |
 | GET /admin/kyc | KYC permission | Review queue |
+| GET /admin/kyc/:id | KYC permission | Audited evidence view |
 | POST /admin/kyc/:id/decision | KYC permission | Reasoned decision |
 | GET /admin/credentials | Credential permission | Queue |
 | POST /admin/credentials/:id/decision | Credential permission | Approve/reject |
@@ -536,7 +534,7 @@ Proposed design tokens: primary #166534, soft green #DCFCE7, canvas #FAF9F6, tex
 
 - Guest discovery before signup; one primary CTA per screen. Explain why an account or verification is needed at the point of action.
 - Onboarding: choose role → minimal account → phone OTP → profile basics → identity verification when required. Show progress and allow resuming; never request a business license.
-- KYC: clear consent → Fayda session → guided live capture → result. Provide camera permission explanation, low-light/connection guidance, retry and accessible manual support. Do not store capture in browser cache.
+- KYC: clear consent → ID front → ID back → liveness → submit → review result. Provide camera permission explanation, low-light/connection guidance, retry and accessible manual support. Do not store capture in browser cache.
 - Search: filter chips, clear filters, mobile filter sheet, pagination, meaningful no-results state. Display rate units and distinct badges.
 - Booking: summary of price, schedule, duties and cancellation terms before acceptance. Confirm destructive actions. Show status history.
 - Payments: label “Record external payment,” not “Pay now.” Show independent verification and recipient acknowledgement separately. Explain when a reference cannot be verified.
@@ -631,6 +629,7 @@ APP_ORIGIN=http://localhost:5173
 DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/mogzit
 REDIS_URL=redis://localhost:6379
 JWT_SIGNING_KEY=REPLACE_IN_LOCAL_ENV
+KYC_ENCRYPTION_KEY=REPLACE_IN_LOCAL_ENV
 PII_KEY_REFERENCE=REPLACE_IN_LOCAL_ENV
 IDENTITY_PROVIDER=mock
 LIVENESS_PROVIDER=mock
@@ -720,7 +719,7 @@ Assign coordinator, project manager/Scrum Master, lead architect, QA lead and do
 
 ## 15. Open decisions and change control
 
-1. Confirm official Fayda relying-party eligibility, claims, integration and permitted biometric reference access.
+1. Confirm the legal basis for collecting Fayda ID images and matching against the ID portrait, and how to detect duplicate identities without a Fayda integration.
 2. Select authorized liveness/face-match provider and approve thresholds, accessibility and privacy terms.
 3. Confirm which payment providers support authorized read-only verification of external direct payments; do not assume Chapa or Telebirr supports it.
 4. Approve caregiver screening policy, adult age threshold (proposed 18+), incident escalation, retention and legal obligations.
