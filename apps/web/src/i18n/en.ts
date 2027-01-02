@@ -121,7 +121,8 @@ export const en = {
   'auth.restart': 'Change details',
   'auth.resume': 'Enter the code you requested',
   'auth.done.title': 'Phone verified',
-  'auth.done.body': 'Your account is ready. Sign-in and profile setup are not available yet.',
+  'auth.done.body':
+    'Your account is ready. You can sign in now. Profile setup is not available yet.',
   'auth.done.cta': 'Go to sign in',
   'auth.signin.title': 'Sign in to Mogzit',
   'auth.signin.required': 'Sign in to continue to the page you asked for.',
