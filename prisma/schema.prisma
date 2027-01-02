@@ -205,6 +205,11 @@ model NannyProfile {
   experienceYears Int @default(0) @map("experience_years")
   maxChildren Int @default(1) @map("max_children")
   approximateArea String? @map("approximate_area")
+  city String?
+  subCity String? @map("sub_city")
+  serviceLocations String[] @default([]) @map("service_locations")
+  serviceTypes String[] @default([]) @map("service_types")
+  employmentTypes String[] @default([]) @map("employment_types")
   hourlyRate Decimal? @map("hourly_rate") @db.Decimal(12, 2)
   dailyRate Decimal? @map("daily_rate") @db.Decimal(12, 2)
   monthlyRate Decimal? @map("monthly_rate") @db.Decimal(12, 2)
