@@ -488,5 +488,9 @@ export const en = {
   'kyc.admin.action.kyc.approve': 'Approved',
   'kyc.admin.action.kyc.reject': 'Rejected',
   'kyc.admin.action.kyc.request_resubmission': 'Requested resubmission',
+  'notice.verification.VERIFIED': 'Your identity verification was approved.',
+  'notice.verification.REJECTED': 'Your identity verification was rejected.',
+  'notice.verification.RETRY_REQUIRED': 'Your identity verification needs new photos.',
+  'notice.view': 'View details',
 };
 export type MessageKey = keyof typeof en;

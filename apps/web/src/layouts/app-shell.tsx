@@ -16,10 +16,12 @@ interface Props {
   wide?: boolean;
   /** Page footer. It takes over the space kept clear for the phone navigation bar. */
   footer?: ReactNode;
+  /** Shown above every page of the area. */
+  notices?: ReactNode;
 }
 
 /** Frame shared by every area. Pick an area layout instead of using this directly. */
-export function AppShell({ audience, placement, areaLabel, wide, footer }: Props) {
+export function AppShell({ audience, placement, areaLabel, wide, footer, notices }: Props) {
   const t = useT();
   const items = navigation[audience];
   const width = wide ? 'max-w-7xl' : 'max-w-5xl';
@@ -70,6 +72,7 @@ export function AppShell({ audience, placement, areaLabel, wide, footer }: Props
           )}
         >
           <div className={cn('mx-auto w-full', width)}>
+            {notices}
             <Outlet />
           </div>
         </main>
