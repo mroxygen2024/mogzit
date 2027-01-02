@@ -9,7 +9,7 @@ export interface OtpChallenge {
   version: number;
   /** An existing account that still has to verify its phone. */
   userId?: string;
-  /** Null for a known number that cannot complete a public registration. */
+  /** Null when there is no account to create. Without userId the challenge can never succeed. */
   pending: {
     role: 'family' | 'nanny';
     name: string;
@@ -24,8 +24,8 @@ export interface OtpStore {
   hit(key: string, windowSeconds: number): Promise<number>;
   /** Forgets a counter. */
   clear(key: string): Promise<void>;
-  save(id: string, challenge: OtpChallenge, ttlSeconds: number): Promise<void>;
-  load(id: string): Promise<OtpChallenge | null>;
+  save<T = OtpChallenge>(id: string, value: T, ttlSeconds: number): Promise<void>;
+  load<T = OtpChallenge>(id: string): Promise<T | null>;
   /** True for exactly one caller, which makes a challenge single use. */
   consume(id: string): Promise<boolean>;
 }
@@ -52,12 +52,12 @@ export function redisOtpStore(redis: Redis): OtpStore {
     async clear(key) {
       await redis.del(counter(key)).catch(unavailable);
     },
-    async save(id, challenge, ttlSeconds) {
-      await redis.set(record(id), JSON.stringify(challenge), 'EX', ttlSeconds).catch(unavailable);
+    async save(id, value, ttlSeconds) {
+      await redis.set(record(id), JSON.stringify(value), 'EX', ttlSeconds).catch(unavailable);
     },
-    async load(id) {
+    async load<T>(id: string) {
       const value = await redis.get(record(id)).catch(unavailable);
-      return value ? (JSON.parse(value) as OtpChallenge) : null;
+      return value ? (JSON.parse(value) as T) : null;
     },
     async consume(id) {
       return (await redis.del(record(id)).catch(unavailable)) === 1;
@@ -81,11 +81,11 @@ export function memoryOtpStore(now: () => number = Date.now): OtpStore {
     async clear(key) {
       values.delete(`count:${key}`);
     },
-    async save(id, challenge, ttlSeconds) {
-      values.set(id, { value: challenge, expiresAt: now() + ttlSeconds * 1000 });
+    async save(id, value, ttlSeconds) {
+      values.set(id, { value, expiresAt: now() + ttlSeconds * 1000 });
     },
-    async load(id) {
-      return (read(id)?.value as OtpChallenge | undefined) ?? null;
+    async load<T>(id: string) {
+      return (read(id)?.value as T | undefined) ?? null;
     },
     async consume(id) {
       const found = read(id) !== undefined;

@@ -41,6 +41,10 @@ function memorySessions(): SessionRepository & { rows: StoredSession[] } {
     rows,
     async create(session) {
       rows.push({ ...session, id: randomUUID(), revokedAt: null });
+      return true;
+    },
+    async resetPassword() {
+      return false;
     },
     async findByHash(hash) {
       const row = rows.find((r) => r.refreshTokenHash === hash);
@@ -50,7 +54,7 @@ function memorySessions(): SessionRepository & { rows: StoredSession[] } {
       const row = rows.find((r) => r.id === current.id && !r.revokedAt);
       if (!row) return false;
       row.revokedAt = new Date();
-      await this.create(next);
+      await this.create(next, '');
       return true;
     },
     async revokeFamily(userId, familyId) {

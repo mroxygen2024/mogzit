@@ -31,6 +31,19 @@ Errors: 422 invalid input or code, 404 expired or used challenge, 429 throttled,
 - `OTP_PROVIDER=mock` sends nothing. In `NODE_ENV=development` only, it prints the code to the
   API log.
 
+## Password recovery (AUTH-04)
+
+| Route                        | Body                                        | Success                                         |
+| ---------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| `POST /auth/password/forgot` | `phone`                                     | 202 challenge, whether or not an account exists |
+| `POST /auth/password/resend` | `challengeId`                               | 202 replacement challenge                       |
+| `POST /auth/password/verify` | `challengeId`, `code`                       | 200 short-lived reset authorization             |
+| `POST /auth/password/reset`  | `resetToken`, `password`, `confirmPassword` | 200 `{reset: true}`                             |
+
+- Only active accounts with a verified phone can complete recovery.
+- A successful reset revokes every session; codes and reset authorization are single-use.
+- Recovery codes are purpose-specific and cannot be used to verify a registration.
+
 ### WhatsApp setup
 
 Set `OTP_PROVIDER=whatsapp` and the `WHATSAPP_*` variables in `.env.example`. The template must

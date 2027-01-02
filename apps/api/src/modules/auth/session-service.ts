@@ -13,7 +13,7 @@ import type { Authenticator } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errors.js';
 import type { OtpStore } from './otp-store.js';
 import type { SessionRepository } from './sessions.js';
-import { hashRefreshToken, newRefreshToken, signAccessToken, verifyAccessToken } from './tokens.js';
+import { hashToken, newToken, signAccessToken, verifyAccessToken } from './tokens.js';
 
 export const LOGIN_POLICY = {
   windowSeconds: 15 * 60,
@@ -23,6 +23,12 @@ export const LOGIN_POLICY = {
   attemptsPerPhone: 10,
   attemptsPerIp: 50,
 };
+
+/** Failure counters for one number, cleared by a successful sign-in or password reset. */
+export const loginKeys = (phoneDigest: string, ip: string) => ({
+  pair: `login:pair:${phoneDigest}:${ip}`,
+  account: `login:phone:${phoneDigest}`,
+});
 
 export interface SessionDeps {
   db: Pick<Db, 'user'>;
@@ -71,10 +77,10 @@ export function sessionService({
   }
 
   function prepare(userId: string, familyId: string, expiresAt: Date) {
-    const refreshToken = newRefreshToken();
+    const refreshToken = newToken();
     return {
       refreshToken,
-      row: { userId, familyId, expiresAt, refreshTokenHash: hashRefreshToken(refreshToken) },
+      row: { userId, familyId, expiresAt, refreshTokenHash: hashToken(refreshToken) },
     };
   }
 
@@ -94,7 +100,7 @@ export function sessionService({
   });
 
   const findSession = (token: string | undefined) =>
-    token ? sessions.findByHash(hashRefreshToken(token)) : Promise.resolve(null);
+    token ? sessions.findByHash(hashToken(token)) : Promise.resolve(null);
 
   async function logout(token: string | undefined) {
     const current = await findSession(token);
@@ -140,8 +146,7 @@ export function sessionService({
       previousToken?: string,
     ): Promise<LoginResult> {
       const phoneDigest = digest(phone);
-      const pair = `login:pair:${phoneDigest}:${ip}`;
-      const account = `login:phone:${phoneDigest}`;
+      const { pair, account } = loginKeys(phoneDigest, ip);
       // Counted before the password check, so parallel guesses cannot slip through.
       // Unknown numbers are counted too: a lockout says nothing about who is registered.
       await limit(`login:ip:${ip}`, LOGIN_POLICY.attemptsPerIp);
@@ -166,7 +171,8 @@ export function sessionService({
       const familyId = randomUUID();
       const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
       const { refreshToken, row } = prepare(user.id, familyId, expiresAt);
-      await sessions.create(row);
+      // False when the password was reset while this request was checking the old one.
+      if (!(await sessions.create(row, user.passwordHash))) throw badCredentials();
       return issued(user, familyId, refreshToken, expiresAt);
     },
 
