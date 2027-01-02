@@ -23,9 +23,9 @@ enum UserStatus {
 
 enum VerificationStatus {
   NOT_STARTED
-  IN_PROGRESS
+  PENDING
   VERIFIED
-  REVIEW_REQUIRED
+  UNDER_REVIEW
   RETRY_REQUIRED
   UNAVAILABLE
   REJECTED
@@ -275,14 +275,38 @@ model VerificationSession {
   userId String @map("user_id") @db.Uuid
   provider String
   providerSessionRef String @unique @map("provider_session_ref")
-  status VerificationStatus @default(IN_PROGRESS)
+  status VerificationStatus @default(PENDING)
+  livenessExpiresAt DateTime? @map("liveness_expires_at") @db.Timestamptz(3)
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(3)
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(3)
+  decisionReason String? @map("decision_reason")
   expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
   policyVersion String @map("policy_version")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   user User @relation("VerificationSession_userId", fields: [userId], references: [id], onDelete: Restrict)
   identityCheck_sessionId IdentityCheck[] @relation("IdentityCheck_sessionId")
+  kycDocument_sessionId KycDocument[] @relation("KycDocument_sessionId")
   @@index([userId])
+  @@index([status, submittedAt])
   @@map("verification_sessions")
+}
+
+enum KycDocumentKind {
+  FRONT
+  BACK
+  SELFIE
+}
+
+/** Pointer to an encrypted private object. Removed once a decision is made (SRS 10.3). */
+model KycDocument {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @map("session_id") @db.Uuid
+  kind KycDocumentKind
+  objectKey String @map("object_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  session VerificationSession @relation("KycDocument_sessionId", fields: [sessionId], references: [id], onDelete: Restrict)
+  @@unique([sessionId, kind])
+  @@map("kyc_documents")
 }
 
 model IdentityCheck {
