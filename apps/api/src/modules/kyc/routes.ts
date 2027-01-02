@@ -4,7 +4,7 @@ import {
   KYC_SIDES,
   kycConsentSchema,
   kycDecisionSchema,
-  paginationQuerySchema,
+  kycQueueQuerySchema,
 } from '@mogzit/contracts';
 import express, { type Response, type Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -72,13 +72,13 @@ export function registerKycRoutes(router: Router, service: KycService) {
   );
 
   router.get('/admin/kyc', reviewer, async (req, res) => {
-    const { items, nextCursor } = await service.queue(paginationQuerySchema.parse(req.query));
-    send(res, items, { nextCursor });
+    const { items, ...meta } = await service.queue(kycQueueQuerySchema.parse(req.query));
+    send(res, items, meta);
   });
-  router.get('/admin/kyc/:id', reviewer, async (req, res) =>
+  router.get('/admin/kyc/:id', reviewer, limit, async (req, res) =>
     send(res, await service.review(me(res), idOf(req.params.id), String(res.locals.requestId))),
   );
-  router.post('/admin/kyc/:id/decision', reviewer, async (req, res) => {
+  router.post('/admin/kyc/:id/decision', reviewer, limit, async (req, res) => {
     const input = kycDecisionSchema.parse(req.body);
     const requestId = String(res.locals.requestId);
     send(res, await service.decide(me(res), idOf(req.params.id), input, requestId));

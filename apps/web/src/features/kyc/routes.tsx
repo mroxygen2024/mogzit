@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router';
 import { PageSkeleton } from '../../components/ui';
 
@@ -8,11 +7,3 @@ export const verificationRoute = (path: string): RouteObject => ({
   hydrateFallbackElement: <PageSkeleton />,
   lazy: async () => ({ Component: (await import('./verification-page')).default }),
 });
-
-const ReviewPage = lazy(() => import('./review-page'));
-
-export const verificationReview = (
-  <Suspense fallback={<PageSkeleton />}>
-    <ReviewPage />
-  </Suspense>
-);
