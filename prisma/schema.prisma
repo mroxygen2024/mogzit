@@ -182,6 +182,14 @@ model FamilyProfile {
   bio String?
   avatarKey String? @map("avatar_key")
   visibility Boolean @default(false)
+  contactEmail String? @map("contact_email")
+  city String?
+  subCity String? @map("sub_city")
+  careTypes String[] @default([]) @map("care_types")
+  languages String[] @default([])
+  childAgeRanges String[] @default([]) @map("child_age_ranges")
+  hasPets Boolean? @map("has_pets")
+  onboardingStep Int @default(0) @map("onboarding_step")
   user User @relation("FamilyProfile_userId", fields: [userId], references: [id], onDelete: Restrict)
   job_familyId Job[] @relation("Job_familyId")
   booking_familyId Booking[] @relation("Booking_familyId")
