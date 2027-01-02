@@ -16,6 +16,7 @@ import {
 } from '../../components/ui';
 import { useT } from '../../i18n';
 import { ApiError } from '../../lib/api';
+import { ReviewTabs } from './review-tabs';
 import { useQueue, type QueueFilters } from './verification-api';
 import { VerificationDetail } from './verification-detail';
 import { REVIEW_STATUS } from './verification-status';
@@ -145,6 +146,7 @@ export default function VerificationReviewPage() {
   return (
     <Page>
       <PageHeader title={t('nav.verification')} />
+      <ReviewTabs />
       {open ? (
         <VerificationDetail key={open} id={open} onClose={() => go({ ...filters })} />
       ) : (
