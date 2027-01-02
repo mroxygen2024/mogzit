@@ -2,6 +2,7 @@ import { adminModule } from './admin/index.js';
 import { applicationsModule } from './applications/index.js';
 import { authModule } from './auth/index.js';
 import { bookingsModule } from './bookings/index.js';
+import { dashboardModule } from './dashboard/index.js';
 import { discoveryModule } from './discovery/index.js';
 import { healthModule } from './health/index.js';
 import { jobsModule } from './jobs/index.js';
@@ -23,6 +24,7 @@ export const modules: ApiModule[] = [
   kycModule,
   vettingModule,
   discoveryModule,
+  dashboardModule,
   jobsModule,
   applicationsModule,
   bookingsModule,
