@@ -1,50 +1,63 @@
-import { ONBOARDING_STEPS } from '@mogzit/contracts';
-import { Link } from 'react-router';
-import { Badge, Card, ErrorState, Page, PageHeader, Skeleton } from '../../components/ui';
-import { buttonClasses } from '../../components/ui/button-classes';
+import { Avatar, Button, ErrorState, Page } from '../../components/ui';
 import { useT } from '../../i18n';
-import { useVerification, VERIFICATION } from '../kyc';
-import { useFamilyProfile } from './api';
-import { Completion } from './completion';
+import { useSession } from '../auth';
+import { useDashboard, usePhoto } from './api';
+import { Activity } from './dashboard/activity';
+import { Caregivers } from './dashboard/caregivers';
+import { QuickActions } from './dashboard/quick-actions';
+import { Setup } from './dashboard/setup';
+import { DashboardSkeleton } from './dashboard/skeleton';
+import { Bookings, Jobs } from './dashboard/summaries';
 
 export function HomePage() {
   const t = useT();
-  const { data, isError, refetch } = useFamilyProfile();
-  const verification = useVerification().data;
+  const session = useSession();
+  const { data, isError, isFetching, refetch } = useDashboard();
+  const photo = usePhoto(!!data?.profile.hasPhoto);
+  const name = data?.profile.name ?? (session.status === 'authenticated' ? session.user.name : '');
+  const firstName = name.trim().split(/\s+/)[0];
 
   return (
-    <Page>
-      <PageHeader title={t('nav.home')} />
+    <Page className="gap-8">
+      <header className="flex items-center gap-4">
+        <Avatar name={name} src={photo.src} size="lg" />
+        <div className="min-w-0">
+          <h1 className="text-title font-bold break-words">
+            {t('dash.welcome')}
+            {firstName && `, ${firstName}`}
+          </h1>
+          <p className="text-muted mt-1">{t('dash.intro')}</p>
+        </div>
+      </header>
+
+      {/* Needs no data, so it stays usable while the rest loads or fails. */}
+      <QuickActions />
+
       {data ? (
-        <Card className="flex max-w-xl flex-col items-start gap-3">
-          <p>{t('family.home.body')}</p>
-          <div className="w-full">
-            <Completion profile={data} />
+        <div className="animate-rise flex flex-col gap-8">
+          {isError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3">
+              <p>{t('dash.stale')}</p>
+              <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
+                {t('action.retry')}
+              </Button>
+            </div>
+          )}
+          <Setup profile={data.profile} verification={data.verification} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Bookings {...data.bookings} />
+            <Jobs {...data.jobs} />
           </div>
-          <Link to="/family/profile" className={buttonClasses()}>
-            {t(
-              data.onboardingStep >= ONBOARDING_STEPS
-                ? 'family.view'
-                : data.onboardingStep > 0
-                  ? 'family.resume'
-                  : 'family.start',
-            )}
-          </Link>
-        </Card>
+          <Caregivers
+            items={data.caregivers}
+            cityMissing={data.profile.completion.missing.includes('city')}
+          />
+          <Activity items={data.activity} />
+        </div>
       ) : isError ? (
-        <ErrorState onRetry={() => void refetch()} />
+        <ErrorState message={t('dash.error')} onRetry={() => void refetch()} />
       ) : (
-        <Skeleton />
-      )}
-      {verification && (
-        <Card className="flex max-w-xl flex-col items-start gap-3">
-          <Badge tone={VERIFICATION[verification.status].tone}>
-            {t(VERIFICATION[verification.status].label)}
-          </Badge>
-          <Link to="/family/verification" className={buttonClasses('secondary')}>
-            {t('kyc.open')}
-          </Link>
-        </Card>
+        <DashboardSkeleton />
       )}
     </Page>
   );

@@ -609,7 +609,6 @@ export const en = {
   'credential.admin.action.credential.request_resubmission': 'Requested resubmission',
   'credential.admin.action.credential.revoke': 'Revoked',
   'notice.view': 'View details',
-  'family.home.body': 'Complete your profile so you are ready to find care.',
   'dash.welcome': 'Welcome',
   'dash.intro': 'Here is what is happening with your childcare.',
   'dash.setup': 'Your account',

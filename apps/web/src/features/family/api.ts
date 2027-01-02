@@ -1,4 +1,8 @@
-import type { FamilyProfileResponse, FamilyProfileUpdate } from '@mogzit/contracts';
+import type {
+  FamilyDashboardResponse,
+  FamilyProfileResponse,
+  FamilyProfileUpdate,
+} from '@mogzit/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { refreshSession, useSession } from '../auth';
@@ -13,6 +17,15 @@ export function useFamilyProfile() {
   return useQuery({
     queryKey: useKey('family-profile'),
     queryFn: async () => (await api<FamilyProfileResponse>('/me/profile')).data,
+  });
+}
+
+/** Under 'notifications', so marking one as read anywhere refreshes the dashboard too. */
+export function useDashboard() {
+  const [, id] = useKey('');
+  return useQuery({
+    queryKey: ['notifications', 'family-dashboard', id],
+    queryFn: async () => (await api<FamilyDashboardResponse>('/me/dashboard')).data,
   });
 }
 
