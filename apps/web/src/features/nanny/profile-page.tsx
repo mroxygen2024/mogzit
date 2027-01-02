@@ -152,6 +152,11 @@ export function NannyProfilePage() {
         {!verified && <p className="text-muted text-sm">{t('profile.visibility.locked')}</p>}
         <FormError>{save.isError ? t(saveErrorKey(save.error)) : null}</FormError>
       </Card>
+      {!verified && (
+        <Link to="/nanny/verification" className={buttonClasses('secondary')}>
+          {t('kyc.open')}
+        </Link>
+      )}
       <Preview profile={data} />
     </Page>
   );
