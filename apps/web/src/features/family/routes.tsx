@@ -6,7 +6,10 @@ import { ProfilePage } from './profile-page';
 
 export const familyRoutes: RouteObject[] = [
   { path: 'family', element: <HomePage /> },
-  { path: 'family/explore', element: <Placeholder title="nav.explore" /> },
+  {
+    path: 'family/explore',
+    element: <Placeholder title="nav.explore" body="dash.soon.explore" back="/family" />,
+  },
   { path: 'family/profile', element: <ProfilePage /> },
   verificationRoute('family/verification'),
 ];

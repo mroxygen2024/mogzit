@@ -1,1 +1,1 @@
-export { Notices } from './notices';
+export { Notices, useMarkRead } from './notices';

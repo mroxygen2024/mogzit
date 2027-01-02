@@ -6,10 +6,18 @@ import { useT, type MessageKey } from '../../i18n';
 import { api } from '../../lib/api';
 import { useSession } from '../auth';
 
+/** Every query key that shows notifications starts with 'notifications'. */
+export function useMarkRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/me/notifications/${id}/read`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+}
+
 /** Unread verification decisions for the signed-in family or nanny (NOT-01). */
 export function Notices({ audience }: { audience: 'family' | 'nanny' }) {
   const t = useT();
-  const client = useQueryClient();
   const session = useSession();
   const mine = session.status === 'authenticated' && session.user.role === audience;
   const key = ['notifications', mine ? session.user.id : null];
@@ -19,10 +27,7 @@ export function Notices({ audience }: { audience: 'family' | 'nanny' }) {
     refetchInterval: 60_000,
     queryFn: async () => (await api<NotificationItem[]>('/me/notifications')).data,
   });
-  const read = useMutation({
-    mutationFn: (id: string) => api(`/me/notifications/${id}/read`, { method: 'POST' }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
-  });
+  const read = useMarkRead();
   if (!mine || !Array.isArray(data) || data.length === 0) return null;
 
   return (

@@ -7,6 +7,8 @@ import { familyProfileService } from './family-service.js';
 import { registerNannyRoutes } from './nanny-routes.js';
 import { nannyProfileService } from './nanny-service.js';
 
+export { familyProfileService } from './family-service.js';
+
 // See docs/TEAM_OWNERSHIP.md for the owner and docs/DEVELOPMENT_ROADMAP.md for tasks.
 export const profilesModule: ApiModule = {
   name: 'profiles',

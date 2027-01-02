@@ -4,7 +4,7 @@ import { authRoutes } from '../features/auth/routes';
 import { familyBookingRoutes, nannyBookingRoutes } from '../features/bookings/routes';
 import { discoveryRoutes } from '../features/discovery/routes';
 import { familyRoutes } from '../features/family/routes';
-import { jobRoutes } from '../features/jobs/routes';
+import { familyJobRoutes, jobRoutes } from '../features/jobs/routes';
 import { landingRoutes } from '../features/landing/routes';
 import { nannyRoutes } from '../features/nanny/routes';
 import { ErrorState, PageSkeleton } from '../components/ui';
@@ -53,7 +53,7 @@ export const routes: RouteObject[] = [
         children: [
           {
             element: <RequireRole allow="family" />,
-            children: [...familyRoutes, ...familyBookingRoutes],
+            children: [...familyRoutes, ...familyJobRoutes, ...familyBookingRoutes],
           },
         ],
       },

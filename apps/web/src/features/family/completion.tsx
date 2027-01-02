@@ -1,7 +1,7 @@
 import type { FamilyProfileResponse } from '@mogzit/contracts';
 import { useT } from '../../i18n';
 
-export function Completion({ profile }: { profile: FamilyProfileResponse }) {
+export function Completion({ profile }: { profile: Pick<FamilyProfileResponse, 'completion'> }) {
   const t = useT();
   const { percent, missing } = profile.completion;
   return (

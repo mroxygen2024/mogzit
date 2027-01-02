@@ -8,3 +8,4 @@ export * from './nanny.js';
 export * from './kyc.js';
 export * from './notifications.js';
 export * from './credentials.js';
+export * from './dashboard.js';
