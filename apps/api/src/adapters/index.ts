@@ -4,6 +4,7 @@ import { localPrivateStorage } from './local-storage.js';
 import {
   memoryStorage,
   mockIdentityProvider,
+  mockLivenessProvider,
   mockOtpSender,
   mockPaymentVerifier,
 } from './mocks.js';
@@ -40,7 +41,7 @@ export function createAdapters(env: Env): Adapters {
   if (env.NODE_ENV === 'production') throw new Error('No production providers are configured');
   return {
     identity: mockIdentityProvider(),
-    liveness: mockIdentityProvider(),
+    liveness: mockLivenessProvider(),
     payments: mockPaymentVerifier,
     otp: createOtpSender(env),
     storage: env.STORAGE_DRIVER === 'memory' ? memoryStorage() : localPrivateStorage(),

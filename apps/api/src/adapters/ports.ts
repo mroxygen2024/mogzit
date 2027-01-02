@@ -9,7 +9,25 @@ export interface IdentityProvider {
   }>;
 }
 
-export type LivenessProvider = IdentityProvider;
+type CheckOutcome = 'passed' | 'failed' | 'uncertain';
+
+/**
+ * Liveness and face match in one provider-bound session (KYC-03, KYC-04). A real adapter runs
+ * the provider's own capture and reads the signed result server-side; never trust the client.
+ */
+export interface LivenessProvider {
+  readonly name: string;
+  readonly environment: Environment;
+  startSession(input: { userId: string }): Promise<{ providerSessionRef: string; expiresAt: Date }>;
+  getResult(input: {
+    providerSessionRef: string;
+    selfie: Uint8Array;
+    portraitDocument: Uint8Array;
+  }): Promise<{
+    liveness: CheckOutcome | 'unavailable';
+    faceMatch: CheckOutcome | 'unavailable';
+  }>;
+}
 
 export interface PaymentVerifier {
   /** Read-only. Mogzit never initiates or moves money. */
