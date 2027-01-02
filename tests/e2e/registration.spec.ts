@@ -59,4 +59,5 @@ test('registers and reaches phone verification (AUTH-01)', async ({ page }) => {
   await page.getByRole('button', { name: 'Verify phone' }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
 });

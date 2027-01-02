@@ -6,11 +6,11 @@ OpenAPI output will live here (roadmap F-04).
 
 Schemas: `packages/contracts/src/auth.ts`. All routes are public and under `/api/v1`.
 
-| Route                   | Body                                               | Success                                                                |
-| ----------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
-| `POST /auth/register`   | `role`, `name`, `phone`, `password`, `acceptTerms` | 202 `{challengeId, maskedPhone, expiresInSeconds, resendAfterSeconds}` |
-| `POST /auth/otp/resend` | `challengeId`                                      | 202, same shape; the previous code stops working                       |
-| `POST /auth/otp/verify` | `challengeId`, `code`                              | 200 `{verified: true}`; no session is created                          |
+| Route                              | Body                                               | Success                                                                |
+| ---------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
+| `POST /auth/register`              | `role`, `name`, `phone`, `password`, `acceptTerms` | 202 `{challengeId, maskedPhone, expiresInSeconds, resendAfterSeconds}` |
+| `POST /auth/otp/resend` or `/send` | `challengeId`                                      | 202, same shape; the previous code stops working                       |
+| `POST /auth/otp/verify`            | `challengeId`, `code`                              | 200 `{verified: true}`; no session is created                          |
 
 Errors: 422 invalid input or code, 404 expired or used challenge, 429 throttled, 503 store down.
 
@@ -30,6 +30,19 @@ Errors: 422 invalid input or code, 404 expired or used challenge, 429 throttled,
 - `encrypted_phone` stays empty until managed encryption keys exist (roadmap F-02).
 - `OTP_PROVIDER=mock` sends nothing. In `NODE_ENV=development` only, it prints the code to the
   API log.
+
+## Password recovery (AUTH-04)
+
+| Route                        | Body                                        | Success                                         |
+| ---------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| `POST /auth/password/forgot` | `phone`                                     | 202 challenge, whether or not an account exists |
+| `POST /auth/password/resend` | `challengeId`                               | 202 replacement challenge                       |
+| `POST /auth/password/verify` | `challengeId`, `code`                       | 200 short-lived reset authorization             |
+| `POST /auth/password/reset`  | `resetToken`, `password`, `confirmPassword` | 200 `{reset: true}`                             |
+
+- Only active accounts with a verified phone can complete recovery.
+- A successful reset revokes every session; codes and reset authorization are single-use.
+- Recovery codes are purpose-specific and cannot be used to verify a registration.
 
 ### WhatsApp setup
 
