@@ -27,6 +27,8 @@ const envSchema = z
     JWT_SIGNING_KEY: secret,
     // Keyed digest for phone lookup and OTP codes. Changing it orphans existing accounts.
     PII_DIGEST_KEY: secret,
+    // Encrypts identity images at rest. Changing it makes stored images unreadable.
+    KYC_ENCRYPTION_KEY: secret,
     PII_KEY_REFERENCE: z
       .string()
       .min(1)

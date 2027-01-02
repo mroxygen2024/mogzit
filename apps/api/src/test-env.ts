@@ -6,6 +6,7 @@ export const testEnv = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_SIGNING_KEY: 'synthetic-test-key-synthetic-test-key',
   PII_DIGEST_KEY: 'synthetic-digest-key-synthetic-digest',
+  KYC_ENCRYPTION_KEY: 'synthetic-kyc-key-synthetic-kyc-key-00',
   PII_KEY_REFERENCE: 'test-key',
   IDENTITY_PROVIDER: 'mock',
   LIVENESS_PROVIDER: 'mock',
