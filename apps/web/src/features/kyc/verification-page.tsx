@@ -30,7 +30,10 @@ function Consent({ data }: { data: VerificationResponse }) {
       <CardHeader title={t('kyc.consent.title')} />
       {data.rejectionReason && (
         <p className="break-words">
-          <strong>{t('kyc.rejected.reason')}</strong> {data.rejectionReason}
+          <strong>
+            {t(data.status === 'RETRY_REQUIRED' ? 'kyc.retry.reason' : 'kyc.rejected.reason')}
+          </strong>{' '}
+          {data.rejectionReason}
         </p>
       )}
       <p>{t('kyc.consent.purpose')}</p>
@@ -43,7 +46,11 @@ function Consent({ data }: { data: VerificationResponse }) {
       />
       <FormError>{start.isError ? t(errorKey(start.error)) : null}</FormError>
       <Button disabled={!agreed} loading={start.isPending} onClick={() => start.mutate()}>
-        {t(data.status === 'REJECTED' ? 'kyc.resubmit' : 'kyc.start')}
+        {t(
+          data.status === 'REJECTED' || data.status === 'RETRY_REQUIRED'
+            ? 'kyc.resubmit'
+            : 'kyc.start',
+        )}
       </Button>
     </Card>
   );
