@@ -10,7 +10,7 @@ import { api } from '../../lib/api';
 import { useSession } from '../auth';
 
 /** Keys include the reviewer, so a later sign-in never sees the previous one's data. */
-function useReviewerId() {
+export function useReviewerId() {
   const session = useSession();
   return session.status === 'authenticated' ? session.user.id : null;
 }

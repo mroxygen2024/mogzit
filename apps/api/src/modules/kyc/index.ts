@@ -3,6 +3,7 @@ import type { ApiModule } from '../module.js';
 import { registerKycRoutes } from './routes.js';
 import { kycService, type KycDeps } from './service.js';
 
+export { imageCipher } from './images.js';
 export { verificationStatusReader } from './status.js';
 
 // See docs/TEAM_OWNERSHIP.md for the owner and docs/DEVELOPMENT_ROADMAP.md for tasks.

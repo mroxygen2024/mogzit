@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { moneySchema } from './money.js';
+import type { CredentialBadge } from './credentials.js';
 import type { VerificationStatus } from './states.js';
 
 // Nanny profile (PROF-02, PROF-03, PROF-04).
@@ -51,7 +52,7 @@ export const BIO_MAX = 600;
 
 // Public profile text must not carry a way to contact or identify the person.
 const CONTACT = /\S+@\S+\.\S+|(?:\d[\s().-]*){9,}/;
-const publicText = (max: number) =>
+export const publicText = (max: number) =>
   z
     .string()
     .trim()
@@ -143,7 +144,11 @@ export interface NannyProfileResponse {
   monthlyRate: string | null;
   available: boolean;
   slots: AvailabilityInput['slots'];
+  /** Effective: false whenever identity or required screening is not currently valid. */
   visibility: boolean;
+  /** Identity only. Credentials are reported separately in badges. */
   verification: VerificationStatus;
+  badges: CredentialBadge[];
+  eligible: boolean;
   completion: { percent: number; completedSteps: ProfileStep[] };
 }

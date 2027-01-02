@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { PageSkeleton } from '../../components/ui';
+import { credentialsRoute } from '../credentials/routes';
 import { verificationRoute } from '../kyc/routes';
 import { Placeholder } from '../../routes/placeholder';
 
@@ -18,4 +19,5 @@ export const nannyRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./edit-page')).NannyProfileEditPage }),
   },
   verificationRoute('nanny/verification'),
+  credentialsRoute('nanny/credentials'),
 ];

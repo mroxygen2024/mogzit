@@ -7,3 +7,4 @@ export * from './family.js';
 export * from './nanny.js';
 export * from './kyc.js';
 export * from './notifications.js';
+export * from './credentials.js';
