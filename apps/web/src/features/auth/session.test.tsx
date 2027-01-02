@@ -161,8 +161,8 @@ describe('session use', () => {
       '/auth/refresh': [() => ok(signedIn('family')), () => ok(signedIn('family', 'access-2'))],
       '/things': [anonymous, () => ok({ done: true })],
     });
-    open('/family');
-    await heading('Home');
+    open('/family/explore');
+    await heading('Explore');
     await expect(api('/things')).resolves.toMatchObject({ data: { done: true } });
     const sent = fetch.mock.calls.map(([, init]) =>
       new Headers(init!.headers).get('authorization'),
@@ -203,7 +203,7 @@ describe('session use', () => {
       '/auth/refresh': [() => ok(signedIn('family'))],
       '/auth/logout-all': [() => ok({ signedOut: true })],
     });
-    open('/family');
+    open('/family/explore');
     await userEvent.click(await screen.findByRole('button', { name: 'Account' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out on all devices' }));
     expect(fetch).toHaveBeenCalledTimes(1);
