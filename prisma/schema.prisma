@@ -53,6 +53,7 @@ enum CredentialStatus {
   REJECTED
   EXPIRED
   REVOKED
+  RESUBMISSION_REQUIRED
 }
 
 enum JobStatus {
@@ -224,6 +225,7 @@ model NannyProfile {
   nannyAgeGroup_nannyId NannyAgeGroup[] @relation("NannyAgeGroup_nannyId")
   availabilitySlot_nannyId AvailabilitySlot[] @relation("AvailabilitySlot_nannyId")
   caregiverCredential_nannyId CaregiverCredential[] @relation("CaregiverCredential_nannyId")
+  caregiverExperience_nannyId CaregiverExperience[] @relation("CaregiverExperience_nannyId")
   application_nannyId Application[] @relation("Application_nannyId")
   booking_nannyId Booking[] @relation("Booking_nannyId")
   paymentAcknowledgement_nannyId PaymentAcknowledgement[] @relation("PaymentAcknowledgement_nannyId")
@@ -346,22 +348,44 @@ model Consent {
   @@map("consents")
 }
 
+/** A document credential, or a professional reference (type REFERENCE, no document). */
 model CaregiverCredential {
   id String @id @default(uuid()) @db.Uuid
   nannyId String @map("nanny_id") @db.Uuid
   type String
   issuer String?
-  privateObjectKey String @map("private_object_key")
+  privateObjectKey String? @map("private_object_key")
+  contentType String? @map("content_type")
+  refereeName String? @map("referee_name")
+  relationship String?
+  encryptedContact String? @map("encrypted_contact")
+  consentedAt DateTime? @map("consented_at") @db.Timestamptz(3)
   issuedAt DateTime? @map("issued_at") @db.Timestamptz(3)
   expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
   status CredentialStatus @default(SUBMITTED)
   reviewerId String? @map("reviewer_id") @db.Uuid
   decisionReason String? @map("decision_reason")
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   nanny NannyProfile @relation("CaregiverCredential_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
   reviewer User? @relation("CaregiverCredential_reviewerId", fields: [reviewerId], references: [id], onDelete: Restrict)
   @@index([nannyId])
-  @@index([status])
+  @@index([status, createdAt])
   @@map("caregiver_credentials")
+}
+
+/** Previous childcare work as the nanny describes it. Never shown as verified. */
+model CaregiverExperience {
+  id String @id @default(uuid()) @db.Uuid
+  nannyId String @map("nanny_id") @db.Uuid
+  title String
+  place String
+  startMonth String @map("start_month")
+  endMonth String? @map("end_month")
+  duties String
+  nanny NannyProfile @relation("CaregiverExperience_nannyId", fields: [nannyId], references: [userId], onDelete: Restrict)
+  @@index([nannyId])
+  @@map("caregiver_experiences")
 }
 
 model Job {
