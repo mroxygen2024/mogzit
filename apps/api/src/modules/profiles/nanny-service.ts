@@ -41,19 +41,11 @@ export function completionOf(
 }
 
 /** PROF-02 to PROF-04. Every method acts on the signed-in nanny's own records only. */
-export function nannyProfileService(db: Db, storage: PrivateStorage) {
-  /** Read-only here: verification state is written by the KYC module (PROF-03). */
-  async function verificationOf(userId: string): Promise<VerificationStatus> {
-    const [claim, session] = await Promise.all([
-      db.identityClaim.findUnique({ where: { userId } }),
-      db.verificationSession.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' } }),
-    ]);
-    const status = session?.status ?? 'NOT_STARTED';
-    if (status !== 'VERIFIED') return status;
-    const live = claim?.adultEligible && (!claim.expiresAt || claim.expiresAt > new Date());
-    return live ? 'VERIFIED' : 'EXPIRED';
-  }
-
+export function nannyProfileService(
+  db: Db,
+  storage: PrivateStorage,
+  verificationOf: (userId: string) => Promise<VerificationStatus>,
+) {
   async function get(userId: string): Promise<NannyProfileResponse> {
     const [user, verification] = await Promise.all([
       db.user.findUniqueOrThrow({
@@ -71,6 +63,7 @@ export function nannyProfileService(db: Db, storage: PrivateStorage) {
           },
         },
       }),
+      // Read-only here: the KYC module owns verification state (PROF-03).
       verificationOf(userId),
     ]);
     const row = user.nannyProfile_userId;
