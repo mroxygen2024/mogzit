@@ -3,9 +3,9 @@ type Machine<S extends string> = Readonly<Record<S, readonly S[]>>;
 
 export type VerificationStatus =
   | 'NOT_STARTED'
-  | 'IN_PROGRESS'
+  | 'PENDING'
   | 'VERIFIED'
-  | 'REVIEW_REQUIRED'
+  | 'UNDER_REVIEW'
   | 'RETRY_REQUIRED'
   | 'UNAVAILABLE'
   | 'REJECTED'
@@ -13,14 +13,14 @@ export type VerificationStatus =
   | 'REVOKED';
 
 export const verificationTransitions: Machine<VerificationStatus> = {
-  NOT_STARTED: ['IN_PROGRESS'],
-  IN_PROGRESS: ['VERIFIED', 'REVIEW_REQUIRED', 'RETRY_REQUIRED', 'UNAVAILABLE'],
-  REVIEW_REQUIRED: ['RETRY_REQUIRED', 'REJECTED', 'VERIFIED'],
-  RETRY_REQUIRED: ['IN_PROGRESS'],
-  UNAVAILABLE: ['IN_PROGRESS'],
+  NOT_STARTED: ['PENDING'],
+  PENDING: ['UNDER_REVIEW', 'RETRY_REQUIRED', 'UNAVAILABLE'],
+  UNDER_REVIEW: ['RETRY_REQUIRED', 'REJECTED', 'VERIFIED'],
+  RETRY_REQUIRED: ['PENDING'],
+  UNAVAILABLE: ['PENDING'],
   VERIFIED: ['EXPIRED', 'REVOKED'],
-  EXPIRED: ['IN_PROGRESS'],
-  REJECTED: [],
+  EXPIRED: ['PENDING'],
+  REJECTED: ['PENDING'],
   REVOKED: [],
 };
 

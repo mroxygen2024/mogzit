@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { IdentityProvider, OtpSender, PaymentVerifier, PrivateStorage } from './ports.js';
+import type {
+  IdentityProvider,
+  LivenessProvider,
+  OtpSender,
+  PaymentVerifier,
+  PrivateStorage,
+} from './ports.js';
 
 // Synthetic outcomes only. Every result is labeled "mock" so it can never earn a real badge.
 
@@ -16,6 +22,24 @@ export function mockIdentityProvider(): IdentityProvider {
       const expiresAt = sessions.get(ref);
       const outcome = expiresAt && expiresAt.getTime() > Date.now() ? 'passed' : 'failed';
       return { outcome, environment: 'mock' };
+    },
+  };
+}
+
+/**
+ * DEVELOPMENT ONLY. Performs no liveness detection and no face comparison: every unexpired
+ * session "passes", so the flow can be exercised without a biometric provider.
+ */
+export function mockLivenessProvider(): LivenessProvider {
+  const sessions = mockIdentityProvider();
+  return {
+    name: 'mock',
+    environment: 'mock',
+    startSession: (input) => sessions.startSession(input),
+    async getResult({ providerSessionRef }) {
+      const { outcome } = await sessions.getResult(providerSessionRef);
+      const result = outcome === 'passed' ? 'passed' : 'failed';
+      return { liveness: result, faceMatch: result };
     },
   };
 }

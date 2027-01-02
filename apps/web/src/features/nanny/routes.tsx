@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { PageSkeleton } from '../../components/ui';
+import { verificationRoute } from '../kyc/routes';
 import { Placeholder } from '../../routes/placeholder';
 
 // Replace placeholders with this feature's screens.
@@ -16,4 +17,5 @@ export const nannyRoutes: RouteObject[] = [
     hydrateFallbackElement: <PageSkeleton />,
     lazy: async () => ({ Component: (await import('./edit-page')).NannyProfileEditPage }),
   },
+  verificationRoute('nanny/verification'),
 ];

@@ -1,14 +1,16 @@
 import { ONBOARDING_STEPS } from '@mogzit/contracts';
 import { Link } from 'react-router';
-import { Card, ErrorState, Page, PageHeader, Skeleton } from '../../components/ui';
+import { Badge, Card, ErrorState, Page, PageHeader, Skeleton } from '../../components/ui';
 import { buttonClasses } from '../../components/ui/button-classes';
 import { useT } from '../../i18n';
+import { useVerification, VERIFICATION } from '../kyc';
 import { useFamilyProfile } from './api';
 import { Completion } from './completion';
 
 export function HomePage() {
   const t = useT();
   const { data, isError, refetch } = useFamilyProfile();
+  const verification = useVerification().data;
 
   return (
     <Page>
@@ -33,6 +35,16 @@ export function HomePage() {
         <ErrorState onRetry={() => void refetch()} />
       ) : (
         <Skeleton />
+      )}
+      {verification && (
+        <Card className="flex max-w-xl flex-col items-start gap-3">
+          <Badge tone={VERIFICATION[verification.status].tone}>
+            {t(VERIFICATION[verification.status].label)}
+          </Badge>
+          <Link to="/family/verification" className={buttonClasses('secondary')}>
+            {t('kyc.open')}
+          </Link>
+        </Card>
       )}
     </Page>
   );
