@@ -14,6 +14,7 @@ import {
   PageSkeleton,
 } from '../../components/ui';
 import { useT } from '../../i18n';
+import { CredentialBadges } from '../credentials';
 import { usePhoto, useProfile, useSaveProfile } from './api';
 import { dayKey, optionKey, saveErrorKey, VERIFICATION } from './labels';
 
@@ -60,6 +61,11 @@ function Preview({ profile }: { profile: NannyProfileResponse }) {
           {place && <p className="text-muted">{place}</p>}
           <Badge tone={badge.tone}>{t(badge.label)}</Badge>
         </div>
+      </Card>
+      <Card className="flex flex-col gap-2">
+        <CardHeader title={t('credential.badges')} />
+        <CredentialBadges badges={profile.badges} />
+        <p className="text-muted text-sm">{t('credential.disclaimer')}</p>
       </Card>
       <Card>
         <CardHeader title={t('profile.step.about')} />
@@ -139,8 +145,8 @@ export function NannyProfilePage() {
         <Checkbox
           label={t('profile.visibility')}
           checked={data.visibility}
-          // Hiding is always allowed; showing needs a verified identity.
-          disabled={save.isPending || (!verified && !data.visibility)}
+          // Hiding is always allowed; showing needs a verified identity and approved screening.
+          disabled={save.isPending || (!data.eligible && !data.visibility)}
           onChange={(event) =>
             save.mutate({
               path: '/me/nanny-profile',
@@ -149,7 +155,7 @@ export function NannyProfilePage() {
             })
           }
         />
-        {!verified && <p className="text-muted text-sm">{t('profile.visibility.locked')}</p>}
+        {!data.eligible && <p className="text-muted text-sm">{t('profile.visibility.locked')}</p>}
         <FormError>{save.isError ? t(saveErrorKey(save.error)) : null}</FormError>
       </Card>
       {!verified && (
@@ -157,6 +163,9 @@ export function NannyProfilePage() {
           {t('kyc.open')}
         </Link>
       )}
+      <Link to="/nanny/credentials" className={buttonClasses('secondary')}>
+        {t('credential.open')}
+      </Link>
       <Preview profile={data} />
     </Page>
   );
